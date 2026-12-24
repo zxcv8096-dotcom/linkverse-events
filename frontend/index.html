@@ -1,6 +1,2885 @@
-<!doctype html>
-<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LINKVERSE 尋找活動</title><meta name="description" content="探索台灣交流活動，認識新朋友"><style>
-*{box-sizing:border-box}body{margin:0;background:#f5f7f5;color:#18382b;font:16px system-ui,sans-serif}main{max-width:1000px;margin:auto;padding:24px 16px}header{padding:24px 0}h1{font-size:clamp(26px,5vw,42px);margin:8px 0}small{letter-spacing:3px;font-weight:800;color:#16834b}p{color:#597064}input,select,button{font:inherit;padding:12px;border:1px solid #ccd9d0;border-radius:10px;background:white;color:inherit;min-width:0}input{width:100%}.filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.sources,.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}article{background:white;border:1px solid #dce5df;border-radius:14px;padding:18px}a{color:#087743;text-decoration:none;font-weight:600}h2{font-size:19px;margin-top:28px}h3{margin:0 0 8px}button{cursor:pointer}footer{margin:36px 0;color:#597064;font-size:13px}@media(max-width:480px){main{padding:16px}.filters{grid-template-columns:1fr 1fr}.filters select:last-child{grid-column:span 2}}
-</style></head><body><main><header><small>LINKVERSE</small><h1>尋找活動</h1><p>走出生活圈，認識新朋友。</p></header><input id="q" type="search" placeholder="搜尋活動、地點或關鍵字" aria-label="搜尋活動"><div class="filters"><select id="city" aria-label="縣市"></select><select id="type" aria-label="活動類型"></select><select id="date" aria-label="日期"><option value="">所有日期</option><option value="7">未來七天</option><option value="30">未來三十天</option></select></div><h2>探索活動</h2><p id="status" role="status">載入中…</p><section id="cards" class="cards"></section><h2>其他活動平台</h2><p>台灣活動資料尚未串接時，可直接前往平台尋找活動。</p><section class="sources"><article><h3>ACCUPASS</h3><a href="https://www.accupass.com/" target="_blank" rel="noopener">探索活動 ↗</a></article><article><h3>KKTIX</h3><a href="https://kktix.com/" target="_blank" rel="noopener">探索活動 ↗</a></article><article><h3>BeClass</h3><a href="https://www.beclass.com/" target="_blank" rel="noopener">探索活動 ↗</a></article><article><h3>Meetup</h3><a href="https://www.meetup.com/" target="_blank" rel="noopener">探索活動 ↗</a></article></section><footer>LINKVERSE · 台灣活動探索</footer></main><script>
-const $=id=>document.getElementById(id);const cities=['全部縣市','臺北市','新北市','基隆市','桃園市','新竹市','新竹縣','苗栗縣','臺中市','彰化縣','南投縣','雲林縣','嘉義市','嘉義縣','臺南市','高雄市','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣'];const types=['全部類型','桌遊','讀書會','運動','戶外活動','聚餐交友','創業交流','語言交換','手作體驗','其他'];for(const [id,items] of [['city',cities],['type',types]])items.forEach((v,i)=>$(id).add(new Option(v,i?v:'')));$('city').value='臺中市';let events=[],ready=false;const norm=s=>String(s??'').replaceAll('台','臺').toLowerCase();function render(){const q=norm($('q').value),city=$('city').value,type=$('type').value,days=Number($('date').value),today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});const filtered=events.filter(e=>{const d=String(e.date??'').slice(0,10);return d>=today&&(!city||norm(e.city)===norm(city))&&(!type||e.type===type)&&(!q||norm([e.title,e.venue,e.city,e.type].join(' ')).includes(q))&&(!days||Date.parse(d)-Date.parse(today)<=days*86400000)}).sort((a,b)=>String(a.date).localeCompare(String(b.date)));$('cards').replaceChildren();$('status').textContent=!ready?'台灣活動資料尚未串接。':filtered.length?'找到 '+filtered.length+' 場活動':'目前沒有符合條件的活動。';for(const e of filtered){const card=document.createElement('article'),h=document.createElement('h3'),p=document.createElement('p');h.textContent=e.title;p.textContent=[e.date,e.city,e.venue,e.type,e.price].filter(Boolean).join(' · ');card.append(h,p);try{const u=new URL(e.url);if(['https:','http:'].includes(u.protocol)){const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener';a.textContent='查看活動';card.append(a)}}catch{}$('cards').append(card)}}for(const id of ['q','city','type','date'])$(id).addEventListener('input',render);fetch('./taiwan-events.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{if(!Array.isArray(d))throw Error();events=d;ready=true;render()}).catch(render);
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agora — Bay Area events</title>
+<meta name="description" content="Concerts, readings, screenings, talks and more around the Bay, in one calendar.">
+<meta name="theme-color" content="#eef1f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1822" media="(prefers-color-scheme: dark)">
+<script>
+  // Theme: follows the system unless the viewer picked one with the sun/moon
+  // button (stored per browser). Set before first paint so nothing flashes.
+  try {
+    const t = localStorage.getItem("agora-theme");
+    if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<link rel="preload" href="./vendor/fonts/big-shoulders-display-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* Self-hosted (SIL OFL; licenses alongside). Latin subsets: other scripts
+     fall back to the system font via unicode-range. */
+  @font-face {
+    font-family: "Big Shoulders Display"; font-style: normal; font-weight: 100 900;
+    font-display: swap;
+    src: url(./vendor/fonts/big-shoulders-display-latin.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  @font-face {
+    font-family: "Instrument Sans"; font-style: normal; font-weight: 400 700;
+    font-display: swap;
+    src: url(./vendor/fonts/instrument-sans-latin.woff2) format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
+  /* Palette: Bay fog, bay-navy ink, and International Orange (the Golden
+     Gate's paint) as the one accent. Times and day headings are set in a
+     condensed signage face, like a marquee; everything else stays quiet. */
+  :root {
+    --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+    --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --fg: #13212e;
+    --muted: #55646e;
+    --accent: #c0362c;
+    --accent-fg: #ffffff;
+    --bg: #eef1f2;
+    --chip-bg: #dfe5e8;
+    --border: #d2dade;
+    --input-bg: #fafbfb;
+    --error: #a3281f;
+    --sheet-shadow: 0 -8px 32px rgba(19,33,46,0.22);
+    /* Height of the sticky search bar; set from JS so day headings stick below it. */
+    --sticky-top: 0px;
+  }
+  /* Dark: the system's choice unless overridden (data-theme on <html>). */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fg: #e4e9ec; --muted: #93a3ae; --accent: #f26b4a; --accent-fg: #0e1822;
+      --bg: #0e1822; --chip-bg: #1b2a37; --border: #243644; --input-bg: #15222e;
+      --error: #ff8a75; --sheet-shadow: 0 -8px 32px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --fg: #e4e9ec; --muted: #93a3ae; --accent: #f26b4a; --accent-fg: #0e1822;
+    --bg: #0e1822; --chip-bg: #1b2a37; --border: #243644; --input-bg: #15222e;
+    --error: #ff8a75; --sheet-shadow: 0 -8px 32px rgba(0,0,0,0.5);
+  }
+  /* Native controls (date pickers, scrollbars) follow the same theme. */
+  :root { color-scheme: light dark; }
+  :root[data-theme="light"] { color-scheme: light; }
+  :root[data-theme="dark"] { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  /* Ensure the hidden attribute wins over `display: flex` set on filter rows. */
+  [hidden] { display: none !important; }
+  body {
+    font-family: var(--font-body);
+    color: var(--fg); background: var(--bg);
+    max-width: 720px; margin: 0 auto; padding: 0 16px 48px;
+    line-height: 1.5;
+  }
+  body.sheet-open { overflow: hidden; }
+  button { font: inherit; }
+  /* Sun/moon theme switch, top right: shows the theme a tap switches TO. */
+  .theme-btn {
+    position: absolute; top: 12px; right: 0;
+    width: 40px; height: 40px; border-radius: 999px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--fg); border: 1px solid var(--border);
+  }
+  .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .theme-btn svg { width: 20px; height: 20px; }
+  .theme-btn .sun { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-btn .sun { display: block; }
+    :root:not([data-theme="light"]) .theme-btn .moon { display: none; }
+  }
+  :root[data-theme="dark"] .theme-btn .sun { display: block; }
+  :root[data-theme="dark"] .theme-btn .moon { display: none; }
+  header.masthead {
+    position: relative;
+    padding: 20px 0 6px;
+    display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+  }
+  /* "Start a collection" (a canvas, canvas.html): save events for yourself
+     or plan with friends. */
+  .masthead-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+  .plan { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .plan[hidden] { display: none; }
+  .plan-btn {
+    padding: 7px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    background: var(--input-bg); color: var(--fg); border: 1px solid var(--border); font-size: 14px;
+  }
+  .plan-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .plan a { font-size: 12px; color: var(--muted); }
+  .plan a:hover { color: var(--accent); }
+  h1 {
+    margin: 0; font-family: var(--font-display); font-weight: 800;
+    font-size: 46px; line-height: 0.9; letter-spacing: 0.01em;
+  }
+  .brand { display: flex; align-items: baseline; gap: 8px; }
+  /* The logo goes home: the plain address, so every filter is off. */
+  .brand .home { color: inherit; text-decoration: none; }
+  .byline { color: var(--muted); font-size: 14px; }
+  .byline a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .byline a:hover { color: var(--accent); }
+  .subtitle { color: var(--muted); margin-top: 6px; }
+
+  /* --- Sticky search bar: search + Filters button, then date presets. --- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: var(--bg);
+    padding: 8px 0;
+  }
+  .search-line { display: flex; gap: 8px; }
+  #search-input {
+    flex: 1; min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--input-bg); color: var(--fg);
+    font: inherit; font-size: 16px;  /* 16px keeps iOS from zooming on focus */
+    outline: none;
+  }
+  #search-input:focus { border-color: var(--accent); }
+  .filters-btn {
+    flex: 0 0 auto;
+    padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    background: var(--input-bg); color: var(--fg); border: 1px solid var(--border);
+  }
+  .filters-btn .badge {
+    display: inline-block; min-width: 1.5em; margin-left: 4px; padding: 0 5px;
+    border-radius: 999px; background: var(--accent); color: var(--accent-fg);
+    font-size: 12px; text-align: center;
+  }
+  /* A filter is on: the button fills with the accent, the count inverts. */
+  .filters-btn.active {
+    background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600;
+  }
+  .filters-btn.active .badge { background: var(--accent-fg); color: var(--accent); font-weight: 700; }
+  /* Presets scroll sideways on a phone instead of wrapping onto three lines;
+     the List | Map toggle stays pinned at the end of the row. */
+  .view-line { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .presets {
+    display: flex; gap: 8px; flex: 1; min-width: 0;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  /* A view, not a filter: ink when on, like the day strip's current day. */
+  .view-toggle {
+    flex: 0 0 auto; display: flex; padding: 2px; gap: 2px;
+    border: 1px solid var(--border); border-radius: 999px; background: var(--input-bg);
+  }
+  .view-btn {
+    padding: 3px 12px; border-radius: 999px; cursor: pointer; font-size: 14px;
+    background: transparent; color: var(--muted); border: 0;
+  }
+  .view-btn:hover { color: var(--fg); }
+  .view-btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  .presets::-webkit-scrollbar { display: none; }
+  .preset-btn {
+    flex: 0 0 auto;
+    padding: 4px 12px; border-radius: 999px;
+    background: var(--chip-bg); color: var(--fg); border: 1px solid var(--border);
+    font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .preset-btn.active {
+    background: var(--accent); color: var(--accent-fg); border-color: var(--accent);
+  }
+
+  /* --- Filters: a bottom sheet on phones (opened by the Filters button). --- */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 30;
+    background: rgba(0,0,0,0.35);
+  }
+  .filters {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 31;
+    max-height: 88vh; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--bg);
+    border-radius: 16px 16px 0 0; box-shadow: var(--sheet-shadow);
+    padding: 0 16px 16px;
+    transform: translateY(105%); visibility: hidden;
+    transition: transform 0.22s ease-out, visibility 0s linear 0.22s;
+  }
+  .filters.open {
+    transform: none; visibility: visible;
+    transition: transform 0.22s ease-out;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .filters, .filters.open { transition: none; }
+  }
+  .sheet-head {
+    position: sticky; top: 0; z-index: 1; background: var(--bg);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 0 10px; border-bottom: 1px solid var(--border);
+  }
+  .sheet-head h2 { margin: 0; font-size: 18px; }
+  .sheet-foot {
+    position: sticky; bottom: -16px; background: var(--bg);
+    padding: 12px 0 16px; margin-top: 8px; border-top: 1px solid var(--border);
+  }
+  .done-btn {
+    width: 100%; padding: 12px; border-radius: 10px; cursor: pointer;
+    background: var(--accent); color: var(--accent-fg); border: 0;
+    font-weight: 600;
+  }
+  .filter-group { padding: 14px 0; border-bottom: 1px solid var(--border); }
+  .filter-group.last { border-bottom: 0; }
+  .filter-group > h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .date-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); min-width: 0; }
+  .date-fields .date-input { width: 100%; min-width: 0; }
+  /* Our own placeholder: iOS Safari shows an empty date field as blank (no
+     mm/dd/yyyy), and Chrome's mm/dd/yyyy says less than "Today"/"Any date". */
+  .date-field { position: relative; display: block; min-width: 0; }
+  .date-ph {
+    position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 16px; pointer-events: none; display: none;
+  }
+  .date-field.is-empty .date-ph { display: block; }
+  .date-field.is-empty:focus-within .date-ph { display: none; }
+  .date-field.is-empty .date-input:not(:focus)::-webkit-datetime-edit { color: transparent; }
+
+  /* Sources / Topics: disclosure lists that expand in place. */
+  .dropdown > summary {
+    list-style: none; cursor: pointer; user-select: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--chip-bg); color: var(--fg);
+    font-size: 14px; border: 1px solid var(--border);
+  }
+  .dropdown > summary::-webkit-details-marker { display: none; }
+  /* A drawn chevron (the ▾ glyph was ~10px and hard to see on a phone):
+     an L of two borders turned 45°, flipped when open. */
+  .dropdown > summary::after {
+    content: ""; flex: 0 0 auto; width: 4px; height: 4px; margin: 0 2px 0 4px;
+    border-right: 1px solid currentColor; border-bottom: 1px solid currentColor;
+    transform: translateY(-1px) rotate(45deg); opacity: 0.75;
+    transition: transform 0.15s ease;
+  }
+  .dropdown[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+  @media (pointer: coarse) {
+    .dropdown > summary::after { width: 4.5px; height: 4.5px; border-width: 0 1.25px 1.25px 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dropdown > summary::after { transition: none; } }
+  .dropdown-panel {
+    margin-top: 8px;
+    background: var(--input-bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .dropdown-scroll { overflow-y: auto; max-height: 50vh; }
+  .dropdown-empty { padding: 12px; color: var(--muted); font-size: 13px; text-align: center; }
+  .dropdown-search { padding: 4px 4px 8px; }
+  .dropdown-search input {
+    width: 100%;
+    padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--bg); color: var(--fg); font: inherit; font-size: 16px;
+    outline: none;
+  }
+  .dropdown-search input:focus { border-color: var(--accent); }
+  .dropdown-bulk {
+    display: flex; gap: 6px; padding: 4px 4px 8px;
+    border-bottom: 1px solid var(--border); margin-bottom: 4px;
+  }
+  .dropdown-bulk button, .reset-btn, .copy-btn {
+    padding: 4px 10px; border-radius: 999px;
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    font-size: 13px; cursor: pointer;
+  }
+  .dropdown-bulk button:hover { color: var(--fg); }
+  .reset-btn:hover { color: var(--fg); }
+  /* With a filter on, "Reset all" lights up like the Filters button: it
+     only stands out when there's something to reset. */
+  .reset-btn.active {
+    background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600;
+  }
+  .copy-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .copy-btn.copied { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+  .dropdown-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 6px; border-radius: 6px; cursor: pointer;
+    font-size: 14px; overflow-wrap: anywhere;
+  }
+  .dropdown-item:hover { background: var(--chip-bg); }
+  .dropdown-item .count {
+    margin-left: 6px; font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums; min-width: 2.2em; text-align: right;
+  }
+  /* "Only" isolate affordance — reserved space (visibility, not display) so
+     the count doesn't shift on hover; revealed when hovering the row. */
+  .dropdown-item .only-btn {
+    margin-left: auto; font: inherit; font-size: 12px; line-height: 1.4;
+    padding: 0 6px; border-radius: 5px; cursor: pointer;
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    visibility: hidden;
+  }
+  .dropdown-item:hover .only-btn, .dropdown-item:focus-within .only-btn { visibility: visible; }
+  .dropdown-item .only-btn:hover { color: var(--accent); border-color: var(--accent); }
+  /* Touch screens have no hover, so "Only" must always be showing there. */
+  @media (hover: none) { .dropdown-item .only-btn { visibility: visible; } }
+  .date-input {
+    padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg); color: var(--fg); font: inherit; font-size: 16px;
+    /* iOS Safari gives date inputs an intrinsic min width that ignores
+       width: 100%, so two side by side overlapped on a 375px iPhone mini.
+       Dropping the native appearance lets them fit their column. */
+    -webkit-appearance: none; appearance: none;
+    display: block; box-sizing: border-box; min-height: 38px; text-align: left;
+  }
+  .date-input::-webkit-date-and-time-value { text-align: left; }  /* iOS centres it */
+
+  /* --- Above the list: active-filter pills, counts, day strip. --- */
+  .active-filters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+  .active-filters:empty { display: none; }
+  .active-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 4px 3px 10px; border-radius: 999px;
+    background: var(--accent); color: var(--accent-fg);
+    font-size: 13px; border: 1px solid var(--accent);
+    max-width: 100%; min-width: 0;
+  }
+  .active-pill .pill-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .active-pill .pill-clear {
+    background: transparent; border: 0; color: inherit; cursor: pointer;
+    padding: 0 6px; font-size: 16px; line-height: 1;
+    border-radius: 999px;
+  }
+  .active-pill .pill-clear:hover { background: rgba(255,255,255,0.2); }
+  .meta { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+  .day-strip {
+    display: flex; gap: 6px; margin: 8px 0 0; padding-bottom: 2px;
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .day-strip::-webkit-scrollbar { display: none; }
+  .day-btn {
+    flex: 0 0 auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center;
+    min-width: 46px; padding: 4px 6px; border-radius: 8px;
+    background: transparent; color: var(--fg); border: 1px solid var(--border);
+    line-height: 1.15;
+  }
+  .day-btn .dow { font-size: 11px; color: var(--muted); }
+  .day-btn .dom { font-family: var(--font-display); font-size: 22px; font-weight: 700; line-height: 1; }
+  /* Every day names its month, so a scrolled strip never loses it; the
+     first day of a month marks the change. */
+  .day-btn .mon {
+    font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+    margin-top: 1px;
+  }
+  .day-btn.new-month .mon { color: var(--accent); font-weight: 700; }
+  .day-btn:hover { border-color: var(--accent); }
+  /* The day at the top of the list: a position marker, so ink, not the
+     accent that marks active filters. */
+  .day-btn.current { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+  .day-btn.current .dow, .day-btn.current .mon { color: var(--bg); }
+
+  /* --- Event list --- */
+  h2.date {
+    margin: 28px 0 4px;
+    padding: 8px 0 6px;
+    border-bottom: 2px solid var(--fg);
+    font-family: var(--font-display); font-size: 28px; line-height: 1.05;
+    letter-spacing: 0.01em; color: var(--fg); font-weight: 800;
+    /* Not sticky: the day strip in the sticky bar marks the current day. */
+    scroll-margin-top: var(--sticky-top);
+  }
+  /* Phone: time on its own line, then the title at full width, with the
+     thumbnail to the right. Wider screens put the time in its own column. */
+  .event {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+  }
+  .day .event:last-of-type { border-bottom: none; }
+  .day-more {
+    display: block; width: 100%; margin: 4px 0 8px; padding: 10px 14px;
+    border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: var(--accent-fg);
+    border: 1px solid var(--accent); font-weight: 600;
+  }
+  .day-more:hover { filter: brightness(1.08); }
+  /* The marquee: times in the signage face, read before anything else. */
+  .time {
+    grid-column: 1; color: var(--fg);
+    font-family: var(--font-display); font-weight: 700;
+    font-size: 22px; line-height: 1.1; letter-spacing: 0.01em;
+  }
+  .time .ampm { font-size: 0.6em; margin-left: 0.15em; color: var(--muted); }
+  .time .td-date {
+    font-family: var(--font-body); font-size: 14px; font-weight: 600;
+    color: var(--muted); margin-right: 8px; letter-spacing: 0;
+  }
+  /* Every row has a thumbnail slot. Without an image (or when it fails to
+     load) the slot is a tile tinted with the event's topic color, labelled
+     with its type in the signage face; a real image covers the tile. */
+  .thumb {
+    grid-column: 2; grid-row: 1 / span 2;
+    width: 64px; height: 64px; position: relative;
+    display: grid; place-items: center; overflow: hidden;
+    border-radius: 6px; text-decoration: none;
+    background: hsl(var(--h) var(--chip-s) var(--chip-l) / 0.14);
+    color: hsl(var(--h) var(--chip-s) var(--chip-l));
+  }
+  .thumb-label {
+    font-family: var(--font-display); font-weight: 700;
+    font-size: 14px; line-height: 1; letter-spacing: 0.02em;
+    text-align: center; padding: 0 4px;
+  }
+  .thumb img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  /* overflow-wrap: long URLs and slash-joined titles otherwise widen the page
+     past a phone screen (it then zooms out or scrolls sideways). */
+  .details { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+  .title { font-size: 17px; line-height: 1.3; margin-top: 4px; }
+  .title a { color: var(--fg); font-weight: 600; text-decoration: none; }
+  .title a:hover { color: var(--accent); text-decoration: underline; }
+  .where { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .where .source { display: block; font-size: 13px; }
+  .where .source::before { content: "Listed by "; }
+  .description {
+    font-size: 14px; color: var(--muted);
+    margin-top: 6px; line-height: 1.45;
+  }
+  .description[role="button"] { cursor: pointer; }
+  .description[role="button"]:hover { color: var(--fg); }
+  .description[role="button"]:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px;
+  }
+  .description .desc-full { display: none; white-space: pre-wrap; }
+  .description.expanded .desc-preview { display: none; }
+  .description.expanded .desc-full { display: inline; }
+  .description.loading .desc-toggle { opacity: 0.5; }
+  .desc-toggle { color: var(--accent); font-weight: 500; margin-left: 2px; }
+  .credits {
+    margin: 32px 0 8px; text-align: center; font-size: 12px; color: var(--muted);
+  }
+  .credits a { color: inherit; }
+  .location-btn, .source-btn {
+    background: none; border: none; padding: 0; margin: 0;
+    color: inherit; font: inherit; text-align: left;
+    cursor: pointer; text-decoration: none;
+  }
+  .location-btn:hover, .source-btn:hover { color: var(--fg); text-decoration: underline; }
+  @media (min-width: 600px) {
+    .event { grid-template-columns: 88px minmax(0, 1fr) 80px; column-gap: 16px; }
+    .time { grid-column: 1; grid-row: 1 / span 2; font-size: 32px; line-height: 0.95; }
+    .time .ampm { display: block; margin: 2px 0 0; font-size: 14px; }
+    .time .td-date { display: block; margin: 0 0 2px; }
+    .title { margin-top: 0; }
+    .details { grid-column: 2; grid-row: 1 / span 2; }
+    .thumb { grid-column: 3; width: 80px; height: 80px; }
+    .thumb-label { font-size: 16px; }
+    body.searching .event { grid-template-columns: 120px minmax(0, 1fr) 80px; }
+  }
+
+  /* --- Tag chips (type + topic), colored by axis/group via a per-chip hue.
+     One --h drives text/border/bg; lightness flips by theme so chips read on
+     both backgrounds. --- */
+  :root { --chip-s: 50%; --chip-l: 34%; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chip-s: 52%; --chip-l: 72%; } }
+  :root[data-theme="dark"] { --chip-s: 52%; --chip-l: 72%; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  /* Tags, then "Add to calendar" pushed to the right edge. */
+  .row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
+  /* "Add to calendar" opens a small menu: Google Calendar (a link that
+     opens a pre-filled event) or an .ics file for Apple / Outlook. */
+  .cal { position: relative; margin-left: auto; }
+  /* Canvas mode: "+ Add" on each row, and a tray naming the canvas. */
+  .canvas-add {
+    padding: 3px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+    background: var(--input-bg); color: var(--accent); border: 1px solid var(--accent);
+  }
+  .canvas-add[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+  .canvas-add:disabled { opacity: 0.6; cursor: progress; }
+  .canvas-tray {
+    position: fixed; left: 50%; bottom: 12px; z-index: 25; transform: translateX(-50%);
+    width: min(688px, calc(100vw - 24px));
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px;
+    border-radius: 14px; background: var(--fg); color: var(--bg);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.28); font-size: 14px;
+  }
+  .canvas-tray .tray-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .canvas-tray a, .canvas-tray button {
+    flex: 0 0 auto; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none;
+    padding: 6px 12px; border-radius: 999px; border: 1px solid currentColor;
+    background: transparent; color: inherit;
+  }
+  .canvas-tray a { background: var(--bg); color: var(--fg); border-color: var(--bg); }
+  body.canvas-mode { padding-bottom: 96px; }
+  .cal-btn {
+    list-style: none; padding: 2px 0; cursor: pointer;
+    color: var(--muted); font-size: 13px;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .cal-btn::-webkit-details-marker { display: none; }
+  .cal-btn:hover, .cal[open] > .cal-btn { color: var(--accent); }
+  .cal-menu {
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 6;
+    display: flex; flex-direction: column; min-width: 200px; padding: 4px;
+    background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(19,33,46,0.16);
+  }
+  .cal-item {
+    display: block; padding: 8px 10px; border-radius: 6px; cursor: pointer;
+    background: none; border: 0; text-align: left;
+    color: var(--fg); font-size: 14px; text-decoration: none;
+  }
+  .cal-item:hover { background: var(--chip-bg); }
+  .tag-chip {
+    font: inherit; font-size: 12px; line-height: 1.4;
+    padding: 2px 9px; border-radius: 999px; cursor: pointer;
+    color: hsl(var(--h) var(--chip-s) var(--chip-l));
+    border: 1px solid hsl(var(--h) var(--chip-s) var(--chip-l) / 0.40);
+    background: hsl(var(--h) var(--chip-s) var(--chip-l) / 0.10);
+    max-width: 100%;
+  }
+  .tag-chip:hover { background: hsl(var(--h) var(--chip-s) var(--chip-l) / 0.20); }
+  .tag-chip.on {
+    color: var(--accent-fg);
+    background: hsl(var(--h) var(--chip-s) var(--chip-l));
+    border-color: hsl(var(--h) var(--chip-s) var(--chip-l));
+  }
+  /* Topic dropdown: grouped list with a color swatch per group. */
+  .dropdown-group-item { margin-top: 4px; }
+  .dropdown-group-label { color: var(--fg); font-weight: 700; }
+  /* Indent child topic rows under their group header. */
+  .dropdown-item[data-topic] { padding-left: 20px; }
+  .topic-swatch {
+    width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto;
+    background: hsl(var(--h) var(--chip-s) var(--chip-l));
+  }
+  /* Finger-sized targets on touch screens. */
+  @media (pointer: coarse) {
+    .tag-chip { font-size: 13px; padding: 4px 10px; }
+    .preset-btn { padding: 7px 14px; }
+    .dropdown-bulk button, .reset-btn, .copy-btn { padding: 8px 14px; }
+    .dropdown > summary { padding: 8px 14px; }
+    .dropdown-item { padding: 10px 6px; }
+    .dropdown-item .only-btn { padding: 4px 10px; }
+  }
+
+  /* --- Wide screens: the filter panel is a sticky sidebar, not a sheet. --- */
+  @media (min-width: 1024px) {
+    body {
+      max-width: 1120px; padding: 0 32px 64px;
+      display: grid; grid-template-columns: 260px minmax(0, 1fr);
+      column-gap: 48px; align-items: start;
+    }
+    header.masthead { grid-column: 1 / -1; padding: 32px 0 16px; }
+    .canvas-tray { left: auto; right: 32px; transform: none; width: 520px; }
+    h1 { font-size: 64px; }
+    .topbar { grid-column: 2; grid-row: 2; }
+    main { grid-column: 2; grid-row: 3; }
+    .filters, .filters.open {
+      grid-column: 1; grid-row: 2 / span 2;
+      position: sticky; top: 0; bottom: auto; z-index: auto;
+      max-height: 100vh; overflow-y: auto;
+      transform: none; visibility: visible; transition: none;
+      border-radius: 0; box-shadow: none; padding: 0 4px 24px 0;
+      background: transparent;
+    }
+    .sheet-head { background: var(--bg); padding-top: 8px; }
+    .filters-btn, .sheet-foot, .sheet-backdrop { display: none !important; }
+    body.sheet-open { overflow: visible; }
+    .dropdown-scroll { max-height: 40vh; }
+    .date-fields { grid-template-columns: 1fr; }
+  }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #search-input:focus-visible, .dropdown-search input:focus-visible { outline: none; }
+  kbd {
+    font: inherit; font-size: 12px; padding: 0 5px;
+    border: 1px solid var(--border); border-radius: 4px; color: var(--muted);
+  }
+  .shortcut-hint { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+  @media (pointer: coarse) { .shortcut-hint { display: none; } }
+  .meta .no-area { flex-basis: 100%; }
+  .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+
+  /* SF neighborhoods: a dropdown nested under the Area chips. */
+  .hood-dropdown { margin-top: 10px; }
+  .hood-dropdown .dropdown-item .count { margin-left: auto; }
+
+  /* --- Map view (feature-specs/venues.md, phase 4). The map fills the
+     screen below the sticky bar; its height is set from JS. --- */
+  .map-wrap {
+    position: relative; margin-top: 8px; height: 60vh; min-height: 300px;
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+    background: var(--chip-bg);
+  }
+  /* (More specific than MapLibre's .maplibregl-map { position: relative }.) */
+  .map-wrap > .map { position: absolute; inset: 0; }
+  .map-status {
+    position: absolute; z-index: 2; top: 10px; left: 50%; transform: translateX(-50%);
+    max-width: calc(100% - 100px); padding: 5px 12px; border-radius: 999px;
+    background: var(--bg); color: var(--fg); font-size: 13px; text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+  }
+  .map-status button {
+    font: inherit; color: var(--accent); background: none; border: 0; padding: 0 0 0 4px;
+    cursor: pointer; text-decoration: underline;
+  }
+  /* Events at a venue: a bottom sheet on phones, a side panel on desktop. */
+  .map-panel {
+    position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; max-height: 62%;
+    overflow-y: auto; overscroll-behavior: contain;
+    background: var(--bg); border-radius: 14px 14px 0 0; box-shadow: var(--sheet-shadow);
+    padding: 0 14px 12px;
+  }
+  .panel-head {
+    position: sticky; top: 0; z-index: 1; background: var(--bg);
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 12px 0 8px; border-bottom: 1px solid var(--border);
+  }
+  .panel-head .panel-title { flex: 1; min-width: 0; }
+  .panel-head h2 { margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+  .panel-head .panel-sub { font-size: 13px; color: var(--muted); }
+  .panel-close {
+    flex: 0 0 auto; width: 32px; height: 32px; border-radius: 999px; cursor: pointer;
+    background: var(--chip-bg); color: var(--fg); border: 0; font-size: 18px; line-height: 1;
+  }
+  .panel-actions { display: flex; gap: 8px; margin-top: 6px; }
+  .panel-more { margin-top: 8px; }
+  /* Rows in the panel keep the phone layout at every width. */
+  .map-panel .event { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; }
+  .map-panel .time { grid-column: 1; grid-row: auto; font-size: 20px; line-height: 1.1; }
+  .map-panel .time .ampm { display: inline; margin: 0 0 0 0.15em; font-size: 0.6em; }
+  .map-panel .time .td-date { display: inline; margin: 0 8px 0 0; }
+  .map-panel .details { grid-column: 1; grid-row: auto; }
+  .map-panel .title { margin-top: 4px; }
+  .map-panel .thumb { grid-column: 2; grid-row: 1 / span 2; width: 56px; height: 56px; }
+  .map-panel .event:last-of-type { border-bottom: none; }
+  .maplibregl-ctrl-attrib { font-size: 11px; }
+  @media (prefers-color-scheme: dark) {
+    .map-wrap .maplibregl-ctrl-attrib, .map-wrap .maplibregl-ctrl-attrib-button { background-color: rgba(14,24,34,0.85); }
+    .map-wrap .maplibregl-ctrl-attrib, .map-wrap .maplibregl-ctrl-attrib a { color: var(--muted); }
+  }
+  @media (min-width: 1024px) {
+    .map-panel {
+      left: auto; top: 0; width: 380px; max-height: none;
+      border-radius: 0; box-shadow: -8px 0 24px rgba(0,0,0,0.18);
+    }
+  }
+  body.map-view .day-strip { display: none !important; }
+
+  .empty, .error { color: var(--muted); text-align: center; padding: 48px 0; }
+  .error { color: var(--error); }
+  /* Placeholder rows while events.json downloads and parses. */
+  .skeleton { padding: 24px 0; }
+  .skeleton-row { display: flex; gap: 16px; padding: 14px 0; }
+  .skeleton-row span { background: var(--chip-bg); border-radius: 6px; height: 14px; }
+  .skeleton-row .s-time { flex: 0 0 60px; }
+  .skeleton-row .s-body { flex: 1; height: 48px; }
+  .loading-note { color: var(--muted); font-size: 14px; }
+  .sentinel { height: 1px; }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <button type="button" class="theme-btn" id="theme-btn" aria-label="Switch theme">
+    <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+    </svg>
+    <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>
+    </svg>
+  </button>
+  <div>
+    <div class="brand"><h1><a class="home" href="./" title="Agora home: all events, no filters">Agora</a></h1><span class="byline">by <a href="https://adikedia.com">Adi</a></span></div>
+    <div class="subtitle">Events around the Bay, in one calendar.</div>
+  </div>
+  <div class="masthead-side">
+    <div class="plan" id="plan" hidden>
+      <button type="button" class="plan-btn" id="plan-btn"
+              title="Save events that interest you, or plan with friends">Start a collection</button>
+      <a href="./canvas.html">Your collections</a>
+    </div>
+    <div id="beta-slot"></div>
+  </div>
+</header>
+<script>
+  // The sun/moon switch. Independent of the events, so it works while they load.
+  (function () {
+    const btn = document.getElementById("theme-btn");
+    const root = document.documentElement;
+    const systemDark = matchMedia("(prefers-color-scheme: dark)");
+    const metas = document.querySelectorAll('meta[name="theme-color"]');
+    const systemTheme = () => (systemDark.matches ? "dark" : "light");
+    const current = () => root.dataset.theme || systemTheme();
+    function sync() {
+      const dark = current() === "dark";
+      const label = dark ? "Switch to light theme" : "Switch to dark theme";
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      // The browser's toolbar colour follows an override too.
+      for (const m of metas) {
+        const own = m.media.includes("dark") ? "#0e1822" : "#eef1f2";
+        m.content = root.dataset.theme ? (dark ? "#0e1822" : "#eef1f2") : own;
+      }
+    }
+    btn.addEventListener("click", () => {
+      const next = current() === "dark" ? "light" : "dark";
+      // Choosing the system's own theme goes back to following the system.
+      const follow = next === systemTheme();
+      if (follow) delete root.dataset.theme; else root.dataset.theme = next;
+      try {
+        if (follow) localStorage.removeItem("agora-theme");
+        else localStorage.setItem("agora-theme", next);
+      } catch (e) {}
+      sync();
+    });
+    systemDark.addEventListener("change", sync);
+    sync();
+  })();
+</script>
+
+<div class="topbar" id="topbar">
+  <div class="search-line">
+    <input type="search" id="search-input" placeholder="Search events, venues, topics" aria-label="Search events" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="filters-btn" id="filters-btn" aria-controls="filters" aria-expanded="false">Filters<span class="badge" id="filters-count" hidden></span></button>
+  </div>
+  <div class="view-line">
+  <div class="presets" role="group" aria-label="Dates">
+    <button type="button" class="preset-btn" id="preset-today">Today</button>
+    <button type="button" class="preset-btn" id="preset-tomorrow">Tomorrow</button>
+    <button type="button" class="preset-btn" id="preset-weekend">This weekend</button>
+    <button type="button" class="preset-btn" id="preset-week">This week</button>
+    <button type="button" class="preset-btn" id="preset-month">This month</button>
+  </div>
+  <div class="view-toggle" id="view-toggle" role="group" aria-label="View" hidden>
+    <button type="button" class="view-btn" data-view="list" aria-pressed="true">List</button>
+    <button type="button" class="view-btn" data-view="map" aria-pressed="false">Map</button>
+  </div>
+  </div>
+  <nav class="day-strip" id="day-strip" aria-label="Jump to a day" hidden></nav>
+</div>
+
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<aside class="filters" id="filters" aria-label="Filters" hidden>
+  <div class="sheet-head">
+    <h2>Filters</h2>
+    <button type="button" class="reset-btn" id="reset">Reset all</button>
+  </div>
+  <div class="filter-group">
+    <h3>Dates</h3>
+    <div class="date-fields">
+      <label>From <span class="date-field"><input type="date" id="date-from" class="date-input"><span class="date-ph" aria-hidden="true">Today</span></span></label>
+      <label>To <span class="date-field"><input type="date" id="date-to" class="date-input"><span class="date-ph" aria-hidden="true">Any date</span></span></label>
+    </div>
+  </div>
+  <div class="filter-group" id="area-group" hidden>
+    <h3>Area</h3>
+    <div class="chip-row" id="area-chips" role="group" aria-label="Area"></div>
+    <details class="dropdown hood-dropdown" id="hood-dropdown" hidden>
+      <summary id="hood-summary">SF neighborhoods</summary>
+      <div class="dropdown-panel">
+        <div class="dropdown-search">
+          <input type="search" id="hood-search" placeholder="Search neighborhoods" aria-label="Search San Francisco neighborhoods" autocomplete="off">
+        </div>
+        <div class="dropdown-bulk">
+          <button type="button" id="hood-clear">Clear</button>
+        </div>
+        <div class="dropdown-scroll">
+          <div id="hood-list"></div>
+          <div class="dropdown-empty" id="hood-empty" hidden>No neighborhoods match.</div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="filter-group">
+    <h3>Type</h3>
+    <div class="chip-row" id="type-chips"></div>
+  </div>
+  <div class="filter-group">
+    <h3>Topics</h3>
+    <details class="dropdown" id="topic-dropdown">
+      <summary id="topic-summary">Any topic</summary>
+      <div class="dropdown-panel">
+        <div class="dropdown-search">
+          <input type="search" id="topic-search" placeholder="Search topics" aria-label="Search topics" autocomplete="off">
+        </div>
+        <div class="dropdown-bulk">
+          <button type="button" id="topic-select-all">Select all</button>
+          <button type="button" id="topic-deselect-all">Deselect all</button>
+        </div>
+        <div class="dropdown-scroll">
+          <div id="topic-list"></div>
+          <div class="dropdown-empty" id="topic-empty" hidden>No topics match.</div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="filter-group">
+    <h3>Venues and organizers</h3>
+    <details class="dropdown" id="source-dropdown">
+      <summary id="source-summary">Loading…</summary>
+      <div class="dropdown-panel">
+        <div class="dropdown-search">
+          <input type="search" id="source-search" placeholder="Search venues" aria-label="Search venues and organizers" autocomplete="off">
+        </div>
+        <div class="dropdown-bulk">
+          <button type="button" id="select-all">Select all</button>
+          <button type="button" id="deselect-all">Deselect all</button>
+        </div>
+        <div class="dropdown-scroll">
+          <div id="source-list"></div>
+          <div class="dropdown-empty" id="source-empty" hidden>No venues match.</div>
+        </div>
+      </div>
+    </details>
+  </div>
+  <div class="filter-group last">
+    <div class="filter-actions">
+      <button id="copy-link" class="copy-btn" type="button">Copy link to this view</button>
+    </div>
+    <p class="shortcut-hint" id="shortcut-hint">Press <kbd>/</kbd> to search.</p>
+  </div>
+  <div class="sheet-foot">
+    <button type="button" class="done-btn" id="filters-done">Show events</button>
+  </div>
+</aside>
+
+<main>
+  <div class="active-filters" id="active-filters"></div>
+  <div class="meta" id="meta"></div>
+  <div class="map-wrap" id="map-wrap" hidden>
+    <div class="map" id="map" role="region" aria-label="Map of the events in the list"></div>
+    <div class="map-status" id="map-status" role="status" hidden></div>
+    <aside class="map-panel" id="map-panel" aria-label="Events at this place" hidden></aside>
+  </div>
+  <div id="list">
+    <div class="skeleton" aria-busy="true">
+      <p class="loading-note">Loading events…</p>
+      <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
+      <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
+      <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
+    </div>
+  </div>
+  <footer class="credits">Venue data © <a href="https://www.openstreetmap.org/copyright"
+    target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
+</main>
+<div class="canvas-tray" id="canvas-tray" role="region" aria-label="Collection you're adding to" hidden></div>
+
+<script src="./vendor/minisearch-6.3.0.min.js"></script>
+<script src="./canvas-client.js"></script>
+<script>
+(async () => {
+  const list = document.getElementById("list");
+  const meta = document.getElementById("meta");
+  const filters = document.getElementById("filters");
+  const sourceListEl = document.getElementById("source-list");
+  const sourceEmptyEl = document.getElementById("source-empty");
+  const sourceSearchEl = document.getElementById("source-search");
+  const summaryEl = document.getElementById("source-summary");
+  const selectAllEl = document.getElementById("select-all");
+  const deselectAllEl = document.getElementById("deselect-all");
+  const fromEl = document.getElementById("date-from");
+  const toEl = document.getElementById("date-to");
+  const resetEl = document.getElementById("reset");
+  const copyEl = document.getElementById("copy-link");
+  const presetTodayEl = document.getElementById("preset-today");
+  const presetTomorrowEl = document.getElementById("preset-tomorrow");
+  const presetWeekendEl = document.getElementById("preset-weekend");
+  const presetWeekEl = document.getElementById("preset-week");
+  const presetMonthEl = document.getElementById("preset-month");
+  const topbarEl = document.getElementById("topbar");
+  const filtersBtnEl = document.getElementById("filters-btn");
+  const filtersCountEl = document.getElementById("filters-count");
+  const filtersDoneEl = document.getElementById("filters-done");
+  const backdropEl = document.getElementById("sheet-backdrop");
+  const activeFiltersEl = document.getElementById("active-filters");
+  const dayStripEl = document.getElementById("day-strip");
+  const sourceDropdownEl = document.getElementById("source-dropdown");
+  const searchEl = document.getElementById("search-input");
+  const planEl = document.getElementById("plan");
+  const planBtnEl = document.getElementById("plan-btn");
+  const trayEl = document.getElementById("canvas-tray");
+  // Event canvases (canvas-client.js). Absent if that script failed to load;
+  // then the page simply has no canvas features.
+  const AC = window.AgoraCanvas || null;
+  // Private beta for the map view (SF neighborhoods launched 2026-10-05), like collections
+  // (BETA_GATE in canvas-client.js, which explains the rule): a member
+  // browser (any /beta/ link) with beta switched on for this visit (?beta=1
+  // or the "Beta" switch). Read here rather than through AC, so the map
+  // doesn't depend on canvas-client.js loading.
+  // LAUNCH: set MAP_BETA_GATE = false.
+  const MAP_BETA_GATE = true;
+  const mapBeta = !MAP_BETA_GATE || (() => {
+    if (new URLSearchParams(location.search).get("beta") === "1") return true;
+    try {
+      return localStorage.getItem("agora.canvas.beta") === "true"
+        && sessionStorage.getItem("agora.beta.on") === "1";
+    } catch { return false; }
+  })();
+  // The "Beta" switch, for beta members while anything here is gated.
+  if (AC && AC.betaToggle) {
+    const t = AC.betaToggle(MAP_BETA_GATE || AC.BETA_GATE);
+    if (t) document.getElementById("beta-slot").appendChild(t);
+  }
+
+  let data;
+  try {
+    const resp = await fetch("./events.json", { cache: "no-cache" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    data = await resp.json();
+  } catch (e) {
+    list.innerHTML = '<div class="error">Events didn’t load (' + escapeHtml(e.message)
+      + "). Check your connection and reload the page.</div>";
+    return;
+  }
+
+  // --- Tag axes (type + topic), from the manifest's taxonomy block. ---
+  // Built before the search index so each event's tag labels can be indexed
+  // (searching "theater" should surface theater-tagged events even when the
+  // word isn't in the title/description). Fixed hue per axis/group so chip
+  // colors are stable and scannable.
+  const GROUP_HUE = {
+    type: 215, Literary: 270, Music: 350, "Theater / Stage": 25, Screen: 190,
+    "Art & design": 160, Ideas: 130, Life: 320, "Dance styles": 45,
+    Communities: 290, Nightlife: 95,
+  };
+  const taxonomy = data.taxonomy || {axes: {type: {tree: {}}, topic: {values: {}}}};
+  // Flatten the type tree into path→label (dot-joined path, e.g. "talk.reading").
+  const typeLabels = new Map();
+  (function walkTypes(node, prefix) {
+    for (const [slug, child] of Object.entries(node || {})) {
+      const path = prefix ? prefix + "." + slug : slug;
+      typeLabels.set(path, child.label || slug);
+      if (child.children) walkTypes(child.children, path);
+    }
+  })(taxonomy.axes?.type?.tree, "");
+  // topic slug → {label, group}
+  const topicMeta = new Map(
+    Object.entries(taxonomy.axes?.topic?.values || {})
+      .map(([slug, v]) => [slug, {label: v.label || slug, group: v.group || ""}])
+  );
+  const topicHue = (slug) => GROUP_HUE[topicMeta.get(slug)?.group] ?? 0;
+  // An event's types are arrays of path-segments; join to dot-paths for matching.
+  const evTypePaths = (ev) => (ev.types || []).map(p => p.join("."));
+
+  // Searchable text for an event's tags: type labels (each ancestor level),
+  // topic labels, and topic group names — so "theater", "music", "workshop"
+  // all match via search, not just the tag controls.
+  function tagsText(e) {
+    const words = [];
+    for (const path of e.types || []) {
+      for (let i = 1; i <= path.length; i++) {
+        const label = typeLabels.get(path.slice(0, i).join("."));
+        if (label) words.push(label);
+      }
+    }
+    for (const slug of e.topics || []) {
+      const m = topicMeta.get(slug);
+      if (m) { words.push(m.label); if (m.group) words.push(m.group); }
+    }
+    return words.join(" ");
+  }
+
+  // Venues (feature-specs/venues.md): id → {name, region, address}. A row
+  // with a venue shows "<venue> · <room>" instead of the source's text.
+  const venueInfo = data.venues || {};
+  function venueLabel(e) {
+    const v = e.venue && venueInfo[e.venue];
+    if (!v) return null;
+    return e.room ? v.name + " · " + e.room : v.name;
+  }
+  // Where, for a calendar entry: the venue's name and address when known.
+  function calLocation(e) {
+    const v = e.venue && venueInfo[e.venue];
+    return v && v.address ? venueLabel(e) + ", " + v.address : (e.location || "");
+  }
+
+  // Never show events that have already started. The manifest is pruned by
+  // calendar day, so it still carries today's earlier events; drop them here
+  // (before indexing, so counts and search agree) and again at each render
+  // for a page left open.
+  // Descriptions (feature-specs/frontend-payload.md): events carry the first
+  // sentence as `summary` (+ `more`); the full text is in descriptions.json,
+  // fetched on the first "more" or search. An older manifest still carries
+  // `description` inline — then everything is here already.
+  const fullDescriptions = new Map();  // event uid → full description
+  const inlineDescriptions = (data.events || []).some(e => e.description != null);
+  for (const e of data.events || []) {
+    if (e.summary != null || !e.description) continue;
+    const full = e.description.replace(/\s+/g, " ").trim();
+    e.summary = firstSentence(full);
+    e.more = e.summary.length < full.length;
+    if (e.more) fullDescriptions.set(e.id, full);
+  }
+  let descriptionsReady = inlineDescriptions ? Promise.resolve(true) : null;
+  function loadDescriptions() {
+    if (!descriptionsReady) {
+      descriptionsReady = fetch("./descriptions.json", { cache: "no-cache" })
+        .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+        .then(map => {
+          for (const [uid, text] of Object.entries(map)) fullDescriptions.set(uid, text);
+          return true;
+        })
+        .catch(() => { descriptionsReady = null; return false; });  // retry next time
+    }
+    return descriptionsReady;
+  }
+
+  const loadedAt = Date.now();
+  const events = (data.events || [])
+    .filter(e => !(new Date(e.start_time) < loadedAt))
+    .map((e, i) => ({
+      ...e,
+      // The full text joins the search index only once it's loaded.
+      description: fullDescriptions.get(e.id),
+      _start: new Date(e.start_time),
+      _uid: e.id,
+      id: i,
+      sources_text: (e.sources || []).join(" "),
+      tags_text: tagsText(e),
+      // Search finds an event by its venue's name too, not only the
+      // source's spelling ("Sydney Goldstein" for "City Arts — Goldstein").
+      where_text: venueLabel(e) || "",
+      // SF neighborhood id (from the venue; building-precision SF venues only).
+      _hood: (e.venue && venueInfo[e.venue]?.neighborhood) || null,
+    }));
+
+  // The search index, filled in small chunks after the first render
+  // (buildIndex) so a phone stays responsive. It starts without full
+  // descriptions (only summaries); the first search loads them and a complete
+  // index is built in the background and swapped in (upgradeIndex), so a
+  // query can still match words across title and description (AND).
+  const SEARCH_OPTIONS = {
+    fields: ["title", "summary", "description", "location", "where_text", "sources_text", "tags_text"],
+    storeFields: ["id"],
+    searchOptions: {
+      boost: {title: 3, tags_text: 2, summary: 1, description: 1, location: 1, where_text: 1,
+              sources_text: 1},
+      prefix: true,
+      fuzzy: 0.2,
+      combineWith: "AND",
+    },
+  };
+  const INDEX_CHUNK = 25;
+  let miniSearch = new MiniSearch(SEARCH_OPTIONS);
+  let indexReady = null;
+  let indexed = false;
+  function buildIndex() {
+    if (!indexReady) {
+      indexReady = miniSearch.addAllAsync(events, {chunkSize: INDEX_CHUNK})
+        .then(() => { indexed = true; });
+    }
+    return indexReady;
+  }
+  let fullIndexReady = inlineDescriptions ? Promise.resolve() : null;
+  function upgradeIndex() {
+    if (!fullIndexReady) {
+      fullIndexReady = loadDescriptions().then((ok) => {
+        if (!ok) { fullIndexReady = null; return; }  // offline: keep the summary index
+        for (const ev of events) ev.description = fullDescriptions.get(ev._uid);
+        const full = new MiniSearch(SEARCH_OPTIONS);
+        return full.addAllAsync(events, {chunkSize: INDEX_CHUNK}).then(() => {
+          miniSearch = full;
+          indexed = true;
+          if (searchQuery) updateSearch();  // re-rank with the full text
+        });
+      });
+    }
+    return fullIndexReady;
+  }
+
+  // State — events carry a `sources` list (a physical event may be listed by
+  // multiple sources), so counts and filtering consider every entry in that list.
+  // Sources in the manifest are already human-readable names — the backend
+  // translated them at export time — so alphabetical sort is the natural order.
+  const allSources = [...new Set(events.flatMap(e => e.sources || []))].sort(
+    (a, b) => a.localeCompare(b)
+  );
+  const selected = new Set(allSources);  // all on by default
+  let dateFrom = null;
+  let dateTo = null;
+  let locationFilter = null;   // exact location text (events with no venue)
+  let venueFilter = null;      // a venue id: every spelling and room of it
+  // "Canvas mode": the canvas this page is adding events to, or null. Set by
+  // ?canvas=<id> (from a canvas's "Add events") or the remembered active
+  // canvas; loaded after the first render. {id, name, count, items: Map of
+  // event uid or "title|start" → canvas item id}. Declared here, before
+  // readStateFromUrl(), for the TDZ reason noted at flatDateFmt.
+  let canvasMode = null;
+  // Collections are behind a private-beta gate (BETA_GATE, canvas-client.js).
+  const canvasParam = AC && AC.betaEnabled() ? new URLSearchParams(location.search).get("canvas") : null;
+  let canvasPending = canvasParam;  // ?canvas= id not loaded yet
+
+  const selectedTypes = new Set();   // dot-paths, e.g. "talk" or "talk.reading"
+  // Area filter (feature-specs/venues.md): each event carries a region id or
+  // null (unknown). Only regions that have events get a chip.
+  const regionLabels = new Map((data.regions || []).map(r => [r.id, r.label]));
+  const areaIds = [...regionLabels.keys()].filter(id => events.some(e => e.region === id));
+  const selectedAreas = new Set();
+  const areaChipsEl = document.getElementById("area-chips");
+  document.getElementById("area-group").hidden = areaIds.length === 0;
+  areaChipsEl.innerHTML = areaIds.map(id =>
+    '<button type="button" class="preset-btn" data-area="' + escapeHtml(id) + '" aria-pressed="false">'
+    + escapeHtml(regionLabels.get(id)) + "</button>").join("");
+  function updateAreaChips() {
+    for (const b of areaChipsEl.querySelectorAll("[data-area]")) {
+      const on = selectedAreas.has(b.dataset.area);
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on);
+    }
+  }
+  function toggleArea(id, on) {
+    const active = on === undefined ? !selectedAreas.has(id) : on;
+    if (active) selectedAreas.add(id); else selectedAreas.delete(id);
+    // All of San Francisco replaces any chosen neighborhoods (see toggleHood).
+    if (active && id === "sf" && selectedHoods.size) { selectedHoods.clear(); updateHoodControls(); }
+    updateAreaChips();
+    render();
+  }
+  areaChipsEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-area]");
+    if (b) toggleArea(b.dataset.area);
+  });
+  // SF neighborhoods (phase 4): a dropdown under the Area chips. They narrow
+  // San Francisco, so the SF chip and neighborhoods never both stay on:
+  // picking a neighborhood turns the chip off, picking the chip clears the
+  // neighborhoods. Only neighborhoods that have events are listed.
+  const hoodLabels = new Map((data.neighborhoods || []).map(h => [h.id, h.label]));
+  const hoodCounts = new Map();
+  for (const e of events) if (e._hood) hoodCounts.set(e._hood, (hoodCounts.get(e._hood) || 0) + 1);
+  // Busiest first (most upcoming events); ties alphabetical.
+  const hoodIds = [...hoodLabels.keys()].filter(id => hoodCounts.has(id))
+    .sort((a, b) => hoodCounts.get(b) - hoodCounts.get(a)
+      || hoodLabels.get(a).localeCompare(hoodLabels.get(b)));
+  const selectedHoods = new Set();
+  const hoodDropdownEl = document.getElementById("hood-dropdown");
+  const hoodListEl = document.getElementById("hood-list");
+  const hoodSummaryEl = document.getElementById("hood-summary");
+  const hoodSearchEl = document.getElementById("hood-search");
+  hoodDropdownEl.hidden = hoodIds.length === 0;
+  hoodListEl.innerHTML = hoodIds.map(id =>
+    '<label class="dropdown-item"><input type="checkbox" data-hood="' + escapeHtml(id) + '">'
+    + "<span>" + escapeHtml(hoodLabels.get(id)) + '</span><span class="count">'
+    + hoodCounts.get(id) + "</span></label>").join("");
+  function updateHoodControls() {
+    for (const cb of hoodListEl.querySelectorAll("input[data-hood]")) cb.checked = selectedHoods.has(cb.dataset.hood);
+    const n = selectedHoods.size;
+    hoodSummaryEl.textContent = n === 0 ? "SF neighborhoods"
+      : n === 1 ? hoodLabels.get([...selectedHoods][0]) : n + " SF neighborhoods";
+  }
+  function toggleHood(id, on) {
+    const active = on === undefined ? !selectedHoods.has(id) : on;
+    if (active) selectedHoods.add(id); else selectedHoods.delete(id);
+    if (active && selectedAreas.delete("sf")) updateAreaChips();
+    updateHoodControls();
+    render();
+  }
+  hoodListEl.addEventListener("change", (e) => {
+    if (e.target.dataset.hood !== undefined) toggleHood(e.target.dataset.hood, e.target.checked);
+  });
+  document.getElementById("hood-clear").addEventListener("click", () => {
+    selectedHoods.clear();
+    updateHoodControls();
+    render();
+  });
+  hoodSearchEl.addEventListener("input", () => {
+    const q = hoodSearchEl.value.trim().toLowerCase();
+    let visible = 0;
+    for (const label of hoodListEl.querySelectorAll("label")) {
+      label.hidden = !!q && !label.textContent.toLowerCase().includes(q);
+      if (!label.hidden) visible++;
+    }
+    document.getElementById("hood-empty").hidden = visible > 0;
+  });
+  // The location facet: OR across the chosen areas and neighborhoods.
+  const inPlace = (ev) => selectedAreas.has(ev.region) || selectedHoods.has(ev._hood);
+  // Topics use the same model as Sources: all selected by default, deselect to
+  // narrow. (Untagged events always pass the topic filter — see render.)
+  const allTopics = [...topicMeta.keys()];
+  const selectedTopics = new Set(allTopics);
+
+  // --- Tag filter controls: Type (inline chips, top-levels) + Topic (grouped
+  // dropdown). Populated once; `updateTagControls` syncs their active state. ---
+  const typeChipsEl = document.getElementById("type-chips");
+  const topicListEl = document.getElementById("topic-list");
+  const topicSummaryEl = document.getElementById("topic-summary");
+  const topicSearchEl = document.getElementById("topic-search");
+  const topicEmptyEl = document.getElementById("topic-empty");
+  const topicSelectAllEl = document.getElementById("topic-select-all");
+  const topicDeselectAllEl = document.getElementById("topic-deselect-all");
+  const topicDropdownEl = document.getElementById("topic-dropdown");
+
+  const topLevelTypes = [...typeLabels.keys()].filter(p => !p.includes("."));
+  const groupOrder = [...new Set([...topicMeta.values()].map(m => m.group))];
+  const topicsByGroup = new Map(
+    groupOrder.map(g => [g, [...topicMeta].filter(([, m]) => m.group === g).map(([s]) => s)])
+  );
+  // Per-value counts for the dropdown rows (how many events carry each topic /
+  // any topic in each group).
+  const topicCounts = new Map(
+    allTopics.map(s => [s, events.filter(e => (e.topics || []).includes(s)).length])
+  );
+  const groupCounts = new Map(groupOrder.map(g => {
+    const slugs = new Set(topicsByGroup.get(g));
+    return [g, events.filter(e => (e.topics || []).some(t => slugs.has(t))).length];
+  }));
+
+  function buildTagControls() {
+    typeChipsEl.innerHTML = topLevelTypes
+      .map(p => tagChip("type", p, typeLabels.get(p), GROUP_HUE.type, false))
+      .join("");
+    const parts = [];
+    for (const group of groupOrder) {
+      // Group header is a bulk toggle: checking/unchecking selects/deselects
+      // every topic in the group (like the global Select all / Deselect all).
+      const ghue = GROUP_HUE[group] ?? 0;
+      parts.push(
+        '<label class="dropdown-item dropdown-group-item" data-group="' + escapeHtml(group) + '">'
+        + '<input type="checkbox" data-group-cb="' + escapeHtml(group) + '">'
+        + '<span class="topic-swatch" style="--h:' + ghue + '"></span>'
+        + '<span class="dropdown-group-label">' + escapeHtml(group) + "</span>"
+        + '<button type="button" class="only-btn" data-only-group="' + escapeHtml(group) + '">Only</button>'
+        + '<span class="count">' + (groupCounts.get(group) || 0) + "</span></label>"
+      );
+      for (const slug of topicsByGroup.get(group)) {
+        parts.push(
+          '<label class="dropdown-item" data-topic="' + escapeHtml(slug) + '">'
+          + '<input type="checkbox" data-topic-cb="' + escapeHtml(slug) + '">'
+          + '<span class="topic-swatch" style="--h:' + topicHue(slug) + '"></span>'
+          + '<span>' + escapeHtml(topicMeta.get(slug).label) + "</span>"
+          + '<button type="button" class="only-btn" data-only-topic="' + escapeHtml(slug) + '">Only</button>'
+          + '<span class="count">' + (topicCounts.get(slug) || 0) + "</span></label>"
+        );
+      }
+    }
+    topicListEl.innerHTML = parts.join("");
+  }
+
+  function updateTagControls() {
+    for (const btn of typeChipsEl.querySelectorAll(".tag-chip")) {
+      btn.classList.toggle("on", selectedTypes.has(btn.dataset.tagval));
+    }
+    for (const cb of topicListEl.querySelectorAll("input[data-topic-cb]")) {
+      cb.checked = selectedTopics.has(cb.dataset.topicCb);
+    }
+    // A group checkbox is checked when ALL its topics are selected, and shows
+    // an indeterminate dash when only some are.
+    for (const cb of topicListEl.querySelectorAll("input[data-group-cb]")) {
+      const slugs = topicsByGroup.get(cb.dataset.groupCb) || [];
+      const on = slugs.filter(s => selectedTopics.has(s)).length;
+      cb.checked = on === slugs.length;
+      cb.indeterminate = on > 0 && on < slugs.length;
+    }
+    const n = selectedTopics.size, total = allTopics.length;
+    topicSummaryEl.textContent =
+      n === total ? "All " + total + " topics"
+      : n === 0 ? "No topics"
+      : n === 1 ? topicMeta.get([...selectedTopics][0]).label
+      : n + " of " + total + " topics";
+  }
+
+  buildTagControls();
+  updateTagControls();  // reflect the all-selected default (checkboxes + summary)
+  // Type chips in the control row toggle the type filter.
+  typeChipsEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".tag-chip");
+    if (btn) toggleTag("type", btn.dataset.tagval);
+  });
+  // Drive off the checkbox's native `change` (same pattern as the Sources
+  // dropdown). A topic checkbox toggles its own slug; a group checkbox
+  // selects/deselects every topic in that group.
+  // "Only" isolates the topic filter to one topic (or one group's topics).
+  topicListEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".only-btn");
+    if (!btn) return;
+    e.preventDefault(); e.stopPropagation();
+    selectedTopics.clear();
+    if (btn.dataset.onlyTopic !== undefined) {
+      selectedTopics.add(btn.dataset.onlyTopic);
+    } else if (btn.dataset.onlyGroup !== undefined) {
+      for (const s of topicsByGroup.get(btn.dataset.onlyGroup) || []) selectedTopics.add(s);
+    }
+    updateTagControls();
+    render();
+  });
+  topicListEl.addEventListener("change", (e) => {
+    const cb = e.target;
+    if (cb.dataset.topicCb !== undefined) {
+      if (cb.checked) selectedTopics.add(cb.dataset.topicCb);
+      else selectedTopics.delete(cb.dataset.topicCb);
+    } else if (cb.dataset.groupCb !== undefined) {
+      for (const s of topicsByGroup.get(cb.dataset.groupCb) || []) {
+        if (cb.checked) selectedTopics.add(s); else selectedTopics.delete(s);
+      }
+    } else return;
+    updateTagControls();
+    render();
+  });
+  topicSelectAllEl.addEventListener("click", () => {
+    for (const s of allTopics) selectedTopics.add(s);
+    updateTagControls();
+    render();
+  });
+  topicDeselectAllEl.addEventListener("click", () => {
+    selectedTopics.clear();
+    updateTagControls();
+    render();
+  });
+  topicSearchEl.addEventListener("input", () => {
+    const q = topicSearchEl.value.trim().toLowerCase();
+    let visible = 0;
+    for (const label of topicListEl.querySelectorAll("label[data-topic]")) {
+      const match = !q || label.textContent.toLowerCase().includes(q);
+      label.hidden = !match;
+      if (match) visible++;
+    }
+    // A group header shows if its own name matches, or any of its child topic
+    // rows (the following siblings up to the next group header) is visible.
+    for (const g of topicListEl.querySelectorAll(".dropdown-group-item")) {
+      const nameMatch = !q || g.textContent.toLowerCase().includes(q);
+      let n = g.nextElementSibling, childVisible = false;
+      while (n && !n.classList.contains("dropdown-group-item")) {
+        if (!n.hidden) { childVisible = true; break; }
+        n = n.nextElementSibling;
+      }
+      g.hidden = !(nameMatch || childVisible);
+      if (!g.hidden && nameMatch) visible++;
+    }
+    topicEmptyEl.hidden = visible > 0;
+  });
+  // Focus the list's search box on open — but not on touch screens, where
+  // focusing pops the keyboard over the list being opened.
+  const finePointer = matchMedia("(pointer: fine)");
+  topicDropdownEl.addEventListener("toggle", () => {
+    if (topicDropdownEl.open && finePointer.matches) topicSearchEl.focus();
+  });
+
+  let searchQuery = "";
+  let rankedOrder = null;  // number[] | null — event ids in rank order, null when no search is active
+
+  const SEARCH_SCORE_THRESHOLD = 1.0;  // Drop weak matches — spec §2.4
+
+  function updateSearch() {
+    const q = searchEl.value.trim();
+    searchQuery = q;
+    if (!q) {
+      rankedOrder = null;
+      document.body.classList.remove("searching");
+    } else if (!indexed) {
+      // Searched before the index finished: run once it has.
+      buildIndex().then(updateSearch);
+      upgradeIndex();
+      return;
+    } else {
+      upgradeIndex();
+      const results = miniSearch.search(q).filter(r => r.score >= SEARCH_SCORE_THRESHOLD);
+      rankedOrder = results.map(r => r.id);
+      document.body.classList.add("searching");
+    }
+    render();
+  }
+  // Debounced: each search re-filters every event.
+  let searchTimer = null;
+  searchEl.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(updateSearch, 150);
+  });
+  searchEl.addEventListener("focus", () => { buildIndex(); upgradeIndex(); });
+
+  // The two "only events here" filters replace each other.
+  function setLocationFilter(loc) {
+    locationFilter = loc;
+    venueFilter = null;
+    render();
+  }
+  function setVenueFilter(id) {
+    venueFilter = id;
+    locationFilter = null;
+    render();
+  }
+
+  // Toggle a type/topic tag in its filter set (OR within a facet). Called both
+  // by clicking a chip on a card and by the filter controls.
+  function toggleTag(kind, val, on) {
+    const set = kind === "type" ? selectedTypes : selectedTopics;
+    const active = on === undefined ? !set.has(val) : on;
+    if (active) set.add(val); else set.delete(val);
+    updateTagControls();
+    render();
+  }
+
+  // Topics use an all-on / deselect model, so clicking a topic chip on a card
+  // to "turn it off" would do almost nothing (drop 1 of ~50 selected topics).
+  // Instead a card topic chip ISOLATES the feed to that topic ("only" mode);
+  // clicking the already-isolated topic again restores all topics.
+  function isolateTopic(val) {
+    const onlyThis = selectedTopics.size === 1 && selectedTopics.has(val);
+    selectedTopics.clear();
+    if (onlyThis) { for (const s of allTopics) selectedTopics.add(s); }
+    else { selectedTopics.add(val); }
+    updateTagControls();
+    render();
+  }
+
+  // A topic filter is "active" only when it's a strict subset — with every
+  // topic selected (the default) no topic chip should look filled.
+  const topicFilterActive = () => selectedTopics.size !== allTopics.length;
+
+  // Event delegation for anything inside the event list (and the map's
+  // venue panel, which shows the same rows).
+  list.addEventListener("click", onRowClick);
+  list.addEventListener("keydown", onRowKeydown);
+  function onRowClick(e) {
+    const addBtn = e.target.closest(".canvas-add");
+    if (addBtn) { toggleInCanvas(events[+addBtn.dataset.id], addBtn); return; }
+    const tagBtn = e.target.closest(".tag-chip");
+    if (tagBtn) {
+      if (tagBtn.dataset.tagkind === "topic") isolateTopic(tagBtn.dataset.tagval);
+      else toggleTag(tagBtn.dataset.tagkind, tagBtn.dataset.tagval);
+      return;
+    }
+    const ics = e.target.closest(".cal-ics");
+    if (ics) { downloadIcs(events[+ics.dataset.id]); closeCalMenus(); return; }
+    if (e.target.closest("a.cal-item")) { closeCalMenus(); return; }
+    const calSummary = e.target.closest(".cal-btn");
+    if (calSummary) {
+      // One menu open at a time; build the Google link when it's first opened.
+      const cal = calSummary.parentNode;
+      closeCalMenus(cal);
+      const g = cal.querySelector("a.cal-google");
+      if (!g.href) g.href = googleCalUrl(events[+cal.dataset.id]);
+      return;
+    }
+    const srcBtn = e.target.closest(".source-btn");
+    if (srcBtn) { isolateSource(srcBtn.dataset.source, true); return; }
+    const locBtn = e.target.closest(".location-btn");
+    if (locBtn) {
+      if (locBtn.dataset.venue) setVenueFilter(locBtn.dataset.venue);
+      else setLocationFilter(locBtn.dataset.location);
+      return;
+    }
+    const desc = e.target.closest('.description[role="button"]');
+    if (desc) toggleDescription(desc);
+  }
+  function onRowKeydown(e) {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const desc = e.target.closest('.description[role="button"]');
+    if (desc) { e.preventDefault(); toggleDescription(desc); }
+  }
+  // "more": the full text comes from descriptions.json, fetched on the first
+  // tap (the row shows it's loading); later taps are instant.
+  function toggleDescription(desc) {
+    if (desc.classList.contains("expanded")) { desc.classList.remove("expanded"); return; }
+    const fullEl = desc.querySelector(".desc-full");
+    if (fullEl.childNodes.length) { desc.classList.add("expanded"); return; }
+    desc.classList.add("loading");
+    loadDescriptions().then((ok) => {
+      desc.classList.remove("loading");
+      const text = fullDescriptions.get(desc.dataset.uid);
+      if (!ok || !text) {
+        desc.querySelector(".desc-preview .desc-toggle").textContent = " (couldn’t load the rest — try again)";
+        return;
+      }
+      fullEl.innerHTML = escapeHtml(text) + ' <span class="desc-toggle">less</span>';
+      desc.classList.add("expanded");
+    });
+  }
+
+  // Build source list (checkbox rows, with per-source counts). A multi-source
+  // event counts toward each of its sources.
+  const sourceCounts = new Map();
+  for (const s of allSources) {
+    sourceCounts.set(s, events.filter(e => (e.sources || []).includes(s)).length);
+  }
+  const checkboxes = new Map();  // source -> input element
+  for (const s of allSources) {
+    const label = document.createElement("label");
+    label.className = "dropdown-item";
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = true; cb.dataset.source = s;
+    cb.addEventListener("change", () => {
+      if (cb.checked) selected.add(s); else selected.delete(s);
+      updateSourceSummary();
+      render();
+    });
+    checkboxes.set(s, cb);
+    label.appendChild(cb);
+    const name = document.createElement("span");
+    name.textContent = s;
+    label.appendChild(name);
+    // "Only" isolates the filter to this source (deselect all others).
+    const only = document.createElement("button");
+    only.type = "button"; only.className = "only-btn"; only.textContent = "Only";
+    only.addEventListener("click", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      isolateSource(s);
+    });
+    label.appendChild(only);
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = sourceCounts.get(s);
+    label.appendChild(count);
+    sourceListEl.appendChild(label);
+  }
+
+  // Show only events listed by `s` ("Only" in the list, or a "Listed by"
+  // name on an event). From an event, clicking the already-isolated source
+  // again restores all sources, like topic chips.
+  function isolateSource(s, toggle = false) {
+    const onlyThis = selected.size === 1 && selected.has(s);
+    selected.clear();
+    if (toggle && onlyThis) for (const x of allSources) selected.add(x);
+    else selected.add(s);
+    for (const [name, box] of checkboxes) box.checked = selected.has(name);
+    updateSourceSummary();
+    render();
+  }
+
+  selectAllEl.addEventListener("click", () => {
+    for (const s of allSources) { selected.add(s); checkboxes.get(s).checked = true; }
+    updateSourceSummary();
+    render();
+  });
+  deselectAllEl.addEventListener("click", () => {
+    selected.clear();
+    for (const cb of checkboxes.values()) cb.checked = false;
+    updateSourceSummary();
+    render();
+  });
+
+  // Live-filter the source list as the user types. Case-insensitive substring
+  // match against the source name. Nothing else about the state changes.
+  sourceSearchEl.addEventListener("input", () => {
+    const q = sourceSearchEl.value.trim().toLowerCase();
+    let visible = 0;
+    for (const s of allSources) {
+      const label = sourceListEl.querySelector(`label input[data-source="${cssEscape(s)}"]`)?.closest("label");
+      if (!label) continue;
+      const match = !q || s.toLowerCase().includes(q);
+      label.hidden = !match;
+      if (match) visible++;
+    }
+    sourceEmptyEl.hidden = visible > 0;
+  });
+  sourceDropdownEl.addEventListener("toggle", () => {
+    if (sourceDropdownEl.open && finePointer.matches) sourceSearchEl.focus();
+  });
+  function cssEscape(v) {
+    return (window.CSS && CSS.escape) ? CSS.escape(v)
+      : String(v).replace(/["\\]/g, "\\$&");
+  }
+
+  function updateSourceSummary() {
+    const n = selected.size, total = allSources.length;
+    if (n === total) summaryEl.textContent = "All " + total + " venues";
+    else if (n === 0) summaryEl.textContent = "None selected";
+    else if (n === 1) summaryEl.textContent = [...selected][0];
+    else summaryEl.textContent = n + " of " + total + " venues";
+  }
+  updateSourceSummary();
+
+  // Format a Date's local calendar day as YYYY-MM-DD for <input type="date">.
+  const toISODate = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  };
+  // Date formatter for the search-active flat view. Declared here
+  // (not next to renderFlat) so it's initialized before readStateFromUrl() —
+  // a ?q= shared link triggers a search-active render during page load, which
+  // calls renderFlat; a const declared later would still be in its temporal
+  // dead zone at that point and throw, hanging the page on "Loading…".
+  const flatDateFmt = new Intl.DateTimeFormat(undefined, {
+    weekday: "short", month: "short", day: "numeric",
+  });
+  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+  const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const rowDateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+  const stripDowFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+  const stripMonthFmt = new Intl.DateTimeFormat(undefined, { month: "short" });
+  const DAY_STRIP_MAX = 90;
+  const dowFmt = new Intl.DateTimeFormat(undefined, { weekday: "long" });
+
+  // Incremental rendering: render() hands the results to a queue and about
+  // CHUNK rows are built at a time as the sentinel nears the viewport.
+  // Rendering all ~5k rows (~100k nodes) took seconds per filter change on a
+  // phone. In the grouped view the queue holds days ({key, date, events}),
+  // each showing at most DAY_CAP rows until its "Show more" is pressed; in
+  // the search view it holds events. Declared here, before
+  // readStateFromUrl(), for the same TDZ reason as flatDateFmt.
+  const CHUNK = 60;
+  const DAY_CAP = 10;
+
+  // Day strip follows the scroll: the day whose section is at the top of
+  // the list (just under the sticky bar) is marked in the strip, and the
+  // strip scrolls sideways to keep it in view.
+  const daySections = list.getElementsByClassName("day");  // live, in date order
+  let currentDay = null, dayTick = false;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  function updateCurrentDay() {
+    dayTick = false;
+    if (dayStripEl.hidden || !daySections.length) return;
+    const line = topbarEl.getBoundingClientRect().bottom + 8;
+    // Binary search for the last section starting above the line.
+    let lo = 0, hi = daySections.length - 1, found = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (daySections[mid].getBoundingClientRect().top <= line) { found = mid; lo = mid + 1; }
+      else hi = mid - 1;
+    }
+    const key = daySections[found].dataset.day;
+    if (key === currentDay) return;
+    currentDay = key;
+    for (const b of dayStripEl.querySelectorAll(".day-btn.current")) {
+      b.classList.remove("current");
+      b.removeAttribute("aria-current");
+    }
+    const btn = dayStripEl.querySelector('.day-btn[data-day="' + key + '"]');
+    if (!btn) return;
+    btn.classList.add("current");
+    btn.setAttribute("aria-current", "date");
+    const r = btn.getBoundingClientRect(), strip = dayStripEl.getBoundingClientRect();
+    if (r.left < strip.left || r.right > strip.right) {
+      dayStripEl.scrollBy({
+        left: r.left - strip.left - (strip.width - r.width) / 2,
+        behavior: reduceMotion.matches ? "auto" : "smooth",
+      });
+    }
+  }
+  function scheduleDayUpdate() {
+    if (!dayTick) { dayTick = true; requestAnimationFrame(updateCurrentDay); }
+  }
+  addEventListener("scroll", scheduleDayUpdate, {passive: true});
+  let queue = [], queuePos = 0, queueFlat = false, dayCap = DAY_CAP;
+  const sentinel = document.createElement("div");
+  sentinel.className = "sentinel";
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some(e => e.isIntersecting)) renderMore();
+  }, {rootMargin: "0px 0px 1500px 0px"});
+  function renderMore() {
+    let html = "";
+    if (queueFlat) {
+      const end = Math.min(queuePos + CHUNK, queue.length);
+      html = renderFlat(queue.slice(queuePos, end));
+      queuePos = end;
+    } else {
+      let rows = 0;
+      while (queuePos < queue.length && rows < CHUNK) {
+        const day = queue[queuePos++];
+        html += renderDay(day);
+        rows += Math.min(day.events.length, dayCap);
+      }
+    }
+    sentinel.insertAdjacentHTML("beforebegin", html);
+    // Re-observing delivers a fresh intersection check, so this keeps
+    // filling until the sentinel is a screen and a half below the fold.
+    io.unobserve(sentinel);
+    if (queuePos < queue.length) io.observe(sentinel);
+  }
+  // Apply an explicit calendar range (Date objects, both inclusive).
+  // `preset` names the preset that produced it (null for a custom range);
+  // `fromHour` starts the range later than midnight (the weekend's Friday).
+  function setDateRange(from, to, preset = null, fromHour = 0) {
+    fromEl.value = from ? toISODate(from) : "";
+    toEl.value = to ? toISODate(to) : "";
+    dateFrom = from ? new Date(toISODate(from) + "T00:00:00") : null;
+    if (dateFrom && fromHour) dateFrom.setHours(fromHour);
+    dateTo   = to   ? new Date(toISODate(to)   + "T23:59:59") : null;
+    activePreset = preset;
+    updatePresetHighlight();
+    render();
+  }
+  // "This week" = today through the coming Sunday. Week-anchored, not rolling.
+  function weekSunday() {
+    const today = new Date();
+    const daysToSunday = (7 - today.getDay()) % 7; // 0 = today is Sunday
+    const sunday = new Date(today);
+    sunday.setDate(today.getDate() + daysToSunday);
+    return sunday;
+  }
+  function tomorrow() {
+    const t = new Date();
+    t.setDate(t.getDate() + 1);
+    return t;
+  }
+  // Last day of the current calendar month (month-anchored, not rolling 30d).
+  function monthEnd() {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth() + 1, 0);
+  }
+  // "This weekend" = Friday 5pm through Sunday (Friday daytime listings are
+  // mostly weekday fare); on a Saturday or Sunday, today through Sunday.
+  function weekendRange() {
+    const today = new Date();
+    const dow = today.getDay();  // 0 = Sunday … 6 = Saturday
+    if (dow === 6 || dow === 0) return [today, weekSunday(), 0];
+    const friday = new Date(today);
+    friday.setDate(today.getDate() + (5 - dow));
+    return [friday, weekSunday(), 17];
+  }
+  // Date presets, each [from, to, fromHour?]. They resolve against *today*
+  // every time they run — the point of bookmarking ?dates=weekend is that
+  // it always means the coming weekend. Shared by the buttons and
+  // readStateFromUrl.
+  const PRESETS = {
+    today: () => [new Date(), new Date()],
+    tomorrow: () => [tomorrow(), tomorrow()],
+    weekend: weekendRange,
+    week: () => [new Date(), weekSunday()],
+    month: () => [new Date(), monthEnd()],
+  };
+  const presetEls = {
+    today: presetTodayEl, tomorrow: presetTomorrowEl, weekend: presetWeekendEl,
+    week: presetWeekEl, month: presetMonthEl,
+  };
+  // The preset in effect, tracked explicitly: two presets can cover the same
+  // dates (on a Friday, "This week" and "This weekend" both end Sunday).
+  let activePreset = null;
+  function applyPreset(name) {
+    const [from, to, fromHour = 0] = PRESETS[name]();
+    setDateRange(from, to, name, fromHour);
+  }
+  function updatePresetHighlight() {
+    for (const [name, el] of Object.entries(presetEls)) {
+      el.classList.toggle("active", name === activePreset);
+    }
+  }
+
+  fromEl.addEventListener("input", () => {
+    dateFrom = fromEl.value ? new Date(fromEl.value + "T00:00:00") : null;
+    activePreset = null;
+    updatePresetHighlight();
+    render();
+  });
+  toEl.addEventListener("input", () => {
+    dateTo = toEl.value ? new Date(toEl.value + "T23:59:59") : null;
+    activePreset = null;
+    updatePresetHighlight();
+    render();
+  });
+  // Presets toggle: clicking the active preset clears the date range.
+  for (const [name, el] of Object.entries(presetEls)) {
+    el.addEventListener("click", () => {
+      if (activePreset === name) setDateRange(null, null);
+      else applyPreset(name);
+    });
+  }
+  resetEl.addEventListener("click", () => {
+    for (const s of allSources) { selected.add(s); checkboxes.get(s).checked = true; }
+    updateSourceSummary();
+    fromEl.value = ""; toEl.value = ""; dateFrom = dateTo = null;
+    activePreset = null;
+    updatePresetHighlight();
+    searchEl.value = "";
+    selectedTypes.clear();
+    selectedAreas.clear();
+    updateAreaChips();
+    selectedHoods.clear();
+    updateHoodControls();
+    // Topics default to all-selected (deselect to narrow), like Sources.
+    selectedTopics.clear();
+    for (const s of allTopics) selectedTopics.add(s);
+    updateTagControls();
+    updateSearch();          // clears searchQuery / rankedOrder, removes .searching, and re-renders
+    setLocationFilter(null);
+  });
+
+  // --- URL sync: filter state <-> query string ---
+  // Every state mutation ends in render(), so writing the URL from render()
+  // is the single choke point. `replaceState` (not push) keeps the browser's
+  // back button meaningful — users don't want a history entry per keystroke.
+  function writeStateToUrl() {
+    const p = new URLSearchParams();
+    if (searchQuery) p.set("q", searchQuery);
+    if (selected.size !== allSources.length) {
+      p.set("sources", [...selected].join(","));
+    }
+    // Encode an active preset as a symbolic value (?dates=today|weekend|…)
+    // so a bookmarked link always resolves to the CURRENT day/week, not the
+    // frozen date it was created on. Only a custom range falls back to from/to.
+    if (activePreset) {
+      p.set("dates", activePreset);
+    } else {
+      if (fromEl.value) p.set("from", fromEl.value);
+      if (toEl.value) p.set("to", toEl.value);
+    }
+    if (locationFilter) p.set("loc", locationFilter);
+    if (venueFilter) p.set("venue", venueFilter);
+    if (selectedTypes.size) p.set("type", [...selectedTypes].join(","));
+    if (selectedAreas.size) p.set("area", [...selectedAreas].join(","));
+    if (selectedHoods.size) p.set("hood", [...selectedHoods].join(","));
+    // Like sources: emit the topic list only when it's a subset (absent = all).
+    if (selectedTopics.size !== allTopics.length) {
+      p.set("topic", [...selectedTopics].join(","));
+    }
+    // Keep ?canvas= until canvas mode is loaded (or ended), so the first
+    // render doesn't strip it.
+    if (view === "map") {
+      p.set("view", "map");
+      if (mapAt) p.set("at", formatAt(mapAt));
+    }
+    const canvasId = canvasMode ? canvasMode.id : canvasPending;
+    if (canvasId) p.set("canvas", canvasId);
+    // Beta-only views keep ?beta=1 in the address bar, so a link copied from
+    // it (not only from Share) lets a friend in too. Harmless after launch.
+    if ((canvasId && AC && AC.BETA_GATE)
+        || (MAP_BETA_GATE && view === "map")) p.set("beta", "1");
+    const qs = p.toString();
+    const url = qs ? `${location.pathname}?${qs}` : location.pathname;
+    if (location.pathname + location.search !== url) {
+      history.replaceState(null, "", url);
+    }
+  }
+
+  // Restore state from ?q=&sources=&from=&to=&loc= on a fresh load. Called
+  // once after DOM refs + filter machinery are set up. Silently ignores
+  // unknown source names and malformed dates so a shared link survives DB
+  // churn.
+  function readStateFromUrl() {
+    const p = new URLSearchParams(location.search);
+    const srcs = p.get("sources");
+    if (srcs !== null) {
+      const wanted = new Set(srcs.split(",").filter(Boolean));
+      selected.clear();
+      for (const s of allSources) {
+        const on = wanted.has(s);
+        if (on) selected.add(s);
+        const cb = checkboxes.get(s);
+        if (cb) cb.checked = on;
+      }
+      updateSourceSummary();
+    }
+    // Symbolic date presets resolve live against today's date; a raw
+    // from/to range is the fallback. `dates` wins if both are somehow present.
+    const dates = p.get("dates");
+    if (Object.hasOwn(PRESETS, dates || "")) {
+      applyPreset(dates);
+    } else {
+      const from = p.get("from");
+      const to = p.get("to");
+      if (from && /^\d{4}-\d{2}-\d{2}$/.test(from)) {
+        fromEl.value = from;
+        dateFrom = new Date(from + "T00:00:00");
+      }
+      if (to && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
+        toEl.value = to;
+        dateTo = new Date(to + "T23:59:59");
+      }
+    }
+    const loc = p.get("loc");
+    if (loc) {
+      // setLocationFilter shows the pill and calls render() itself.
+      setLocationFilter(loc);
+    }
+    // An unknown venue id (renamed or gone) is ignored, like unknown sources.
+    const venueParam = p.get("venue");
+    if (venueParam && Object.hasOwn(venueInfo, venueParam)) setVenueFilter(venueParam);
+    // Tag facets. Unknown paths/slugs (e.g. from an old link after a taxonomy
+    // change) are silently dropped so shared links open gracefully.
+    const areaParam = p.get("area");
+    if (areaParam) {
+      for (const id of areaParam.split(",")) if (areaIds.includes(id)) selectedAreas.add(id);
+      updateAreaChips();
+    }
+    const hoodParam = p.get("hood");
+    if (hoodParam) {
+      for (const id of hoodParam.split(",")) if (hoodIds.includes(id)) selectedHoods.add(id);
+      // ?area=sf&hood=mission (hand-made, or an older link): the neighborhoods win.
+      if (selectedHoods.size && selectedAreas.delete("sf")) updateAreaChips();
+      updateHoodControls();
+    }
+    const typeParam = p.get("type");
+    if (typeParam) {
+      for (const path of typeParam.split(",").filter(Boolean)) {
+        if (typeLabels.has(path)) selectedTypes.add(path);
+      }
+    }
+    // Topics default to all-selected; a `topic` param means "only these"
+    // (a subset), so replace the default set with exactly the listed slugs.
+    const topicParam = p.get("topic");
+    if (topicParam !== null) {
+      const wanted = new Set(topicParam.split(",").filter(Boolean));
+      selectedTopics.clear();
+      for (const slug of allTopics) {
+        if (wanted.has(slug)) selectedTopics.add(slug);
+      }
+    }
+    if (typeParam || topicParam !== null) updateTagControls();
+    const q = p.get("q");
+    if (q) {
+      searchEl.value = q;
+      updateSearch();
+    }
+    mapAt = parseAt(p.get("at"));
+    if (p.get("view") === "map") setView("map");
+  }
+
+  // Phones get the system share sheet; elsewhere the link is copied.
+  const canShare = !!navigator.share && matchMedia("(pointer: coarse)").matches;
+  const copyLabel = canShare ? "Share this view" : "Copy link to this view";
+  copyEl.textContent = copyLabel;
+  // A map view goes through /beta/ while the map is gated (like collection
+  // links), so whoever opens it is let in.
+  // (/beta/ itself adds beta=1, so the address bar's copy is dropped here.)
+  const shareUrl = () => {
+    if (!(MAP_BETA_GATE && view === "map")) return location.href;
+    const q = new URLSearchParams(location.search);
+    q.delete("beta");
+    const qs = q.toString();
+    return new URL("beta/" + (qs ? "?" + qs : "") + location.hash, new URL("./", location.href)).href;
+  };
+  copyEl.addEventListener("click", async () => {
+    if (canShare) {
+      try { await navigator.share({title: document.title, url: shareUrl()}); } catch {}
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl());
+      copyEl.textContent = "Link copied";
+      copyEl.classList.add("copied");
+    } catch {
+      copyEl.textContent = "Couldn't copy. Copy the address bar instead.";
+    }
+    setTimeout(() => {
+      copyEl.textContent = copyLabel;
+      copyEl.classList.remove("copied");
+    }, 2000);
+  });
+
+  // --- Filter sheet (phones). On wide screens the panel is a sidebar and
+  // these are no-ops visually. ---
+  function openSheet() {
+    filters.classList.add("open");
+    backdropEl.hidden = false;
+    document.body.classList.add("sheet-open");
+    filtersBtnEl.setAttribute("aria-expanded", "true");
+    filtersDoneEl.focus({preventScroll: true});
+  }
+  function closeSheet() {
+    if (!filters.classList.contains("open")) return;
+    filters.classList.remove("open");
+    backdropEl.hidden = true;
+    document.body.classList.remove("sheet-open");
+    filtersBtnEl.setAttribute("aria-expanded", "false");
+    filtersBtnEl.focus({preventScroll: true});
+  }
+  filtersBtnEl.addEventListener("click", openSheet);
+  filtersDoneEl.addEventListener("click", closeSheet);
+  backdropEl.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSheet();
+    // "/" jumps to search, unless you're already typing somewhere.
+    const typing = e.target.closest?.("input, textarea, select, [contenteditable]");
+    if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      searchEl.focus();
+      searchEl.select();
+    }
+  });
+
+  // Day headings stick just below the sticky search bar, whatever its height.
+  new ResizeObserver(() => {
+    document.documentElement.style.setProperty("--sticky-top", topbarEl.offsetHeight + "px");
+    sizeMap();
+  }).observe(topbarEl);
+
+  // Active-filter pills above the list; each × clears that one filter.
+  activeFiltersEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".pill-clear");
+    if (!btn) return;
+    const {clear, val} = btn.dataset;
+    if (clear === "sources") selectAllEl.click();
+    else if (clear === "topics") topicSelectAllEl.click();
+    else if (clear === "type") toggleTag("type", val, false);
+    else if (clear === "area") toggleArea(val, false);
+    else if (clear === "hood") toggleHood(val, false);
+    else if (clear === "dates") setDateRange(null, null);
+    else if (clear === "location") setLocationFilter(null);
+    else if (clear === "venue") setVenueFilter(null);
+  });
+
+  // Day strip: jump to a day, rendering rows up to it first if needed.
+  dayStripEl.addEventListener("click", (e) => {
+    const btn = e.target.closest(".day-btn");
+    if (!btn) return;
+    const idx = queue.findIndex(day => day.key === btn.dataset.day);
+    if (idx < 0) return;
+    while (queuePos <= idx) renderMore();
+    list.querySelector('h2.date[data-day="' + btn.dataset.day + '"]')
+      ?.scrollIntoView({block: "start"});
+  });
+
+  // --- Map view (feature-specs/venues.md, phase 4): the current results as
+  // one pin per venue. MapLibre (vendored) is loaded on the first open, so a
+  // list-only visit fetches nothing extra. Declared before readStateFromUrl()
+  // for the TDZ reason noted at flatDateFmt. ---
+  const MAPLIBRE_DIR = "./vendor/maplibre-gl-6.11.2/";
+  const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/"
+    + (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "positron");
+  const MAP_GLYPHS = "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf";
+  const MAP_STYLE_TIMEOUT = 8000;  // then pins on a blank background
+  // The map stays around the Bay; an ?at= outside this box is ignored.
+  const MAP_BOUNDS = [[-124, 36], [-120.5, 39.5]];  // [[west, south], [east, north]]
+  const MAP_MIN_ZOOM = 6, MAP_MAX_ZOOM = 18;
+  const CLUSTER_MAX_ZOOM = 15;
+  const PANEL_CAP = 30;  // rows in the venue panel before "Show all"
+  const hasPins = mapBeta && Object.values(venueInfo).some(v => v.lat != null && v.lng != null);
+  const viewToggleEl = document.getElementById("view-toggle");
+  const mapWrapEl = document.getElementById("map-wrap");
+  const mapEl = document.getElementById("map");
+  const mapStatusEl = document.getElementById("map-status");
+  const mapPanelEl = document.getElementById("map-panel");
+  const mainEl = document.querySelector("main");
+  viewToggleEl.hidden = !hasPins;
+  let view = "list";
+  let mapAt = null;        // [lat, lng, zoom]: from ?at=, then wherever the map is
+  let map = null, mapReady = false, mapLoading = null, mapError = null, mapBlank = false;
+  let mapPins = {type: "FeatureCollection", features: []};
+  let mapResults = [];     // the events the pins were built from
+  let panelVenues = null;  // venue ids listed in the panel, or null when closed
+  let panelAll = false;
+
+  viewToggleEl.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]");
+    if (b) setView(b.dataset.view);
+  });
+  function setView(v) {
+    if (v === "map" && !hasPins) v = "list";
+    if (v === view) return;
+    view = v;
+    document.body.classList.toggle("map-view", v === "map");
+    for (const b of viewToggleEl.querySelectorAll("[data-view]")) {
+      b.setAttribute("aria-pressed", b.dataset.view === v);
+    }
+    list.hidden = v === "map";
+    mapWrapEl.hidden = v !== "map";
+    if (v === "map") openMap(); else closePanel();
+    render();
+    // Bring the map up under the sticky bar, filling the rest of the screen.
+    scrollTo({top: Math.max(0, mainEl.getBoundingClientRect().top + scrollY - topbarEl.offsetHeight)});
+    sizeMap();
+  }
+  function sizeMap() {
+    if (view !== "map") return;
+    const above = topbarEl.offsetHeight
+      + mapWrapEl.getBoundingClientRect().top - mainEl.getBoundingClientRect().top;
+    mapWrapEl.style.height = Math.max(300, innerHeight - above - 12) + "px";
+    map?.resize();
+  }
+  addEventListener("resize", sizeMap);
+
+  // ?at=lat,lng,zoom — anything garbled or outside the map's box is ignored.
+  function parseAt(v) {
+    const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/.exec(v || "");
+    if (!m) return null;
+    const [lat, lng, zoom] = m.slice(1).map(Number);
+    const [[west, south], [east, north]] = MAP_BOUNDS;
+    return lat >= south && lat <= north && lng >= west && lng <= east
+      && zoom >= MAP_MIN_ZOOM && zoom <= MAP_MAX_ZOOM ? [lat, lng, zoom] : null;
+  }
+  const formatAt = ([lat, lng, zoom]) => lat.toFixed(4) + "," + lng.toFixed(4) + "," + +zoom.toFixed(2);
+
+  // One feature per venue with coordinates among `evs`; `unmapped` counts the
+  // events that can't be placed (no venue, or a venue without a pin).
+  function buildPins(evs) {
+    const counts = new Map();
+    let unmapped = 0;
+    for (const ev of evs) {
+      const v = ev.venue && venueInfo[ev.venue];
+      if (v && v.lat != null && v.lng != null) counts.set(ev.venue, (counts.get(ev.venue) || 0) + 1);
+      else unmapped++;
+    }
+    const features = [...counts].map(([id, n], i) => ({
+      type: "Feature", id: i,
+      properties: {venue: id, events: n, approx: !!venueInfo[id].approx},
+      geometry: {type: "Point", coordinates: [venueInfo[id].lng, venueInfo[id].lat]},
+    }));
+    return {features, unmapped};
+  }
+  function updateMap(evs, features) {
+    mapResults = evs;
+    mapPins = {type: "FeatureCollection", features};
+    // Counts on the container: what's pinned, readable without the canvas.
+    mapWrapEl.dataset.venues = features.length;
+    mapWrapEl.dataset.events = features.reduce((a, f) => a + f.properties.events, 0);
+    if (mapReady) {
+      map.getSource("venues").setData(mapPins);
+      fitIfNoneInView();
+    }
+    renderPanel();
+    updateMapStatus();
+    sizeMap();
+  }
+  function pinBounds() {
+    const fs = mapPins.features;
+    if (!fs.length) return null;
+    const lngs = fs.map(f => f.geometry.coordinates[0]), lats = fs.map(f => f.geometry.coordinates[1]);
+    return [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]];
+  }
+
+  // A filter change keeps the reader's position while any result is in
+  // view; when it leaves none there, the map goes to where the results are.
+  function fitIfNoneInView() {
+    const b = pinBounds();
+    if (!b) return;
+    const inView = map.getBounds();
+    if (mapPins.features.some(f => inView.contains(f.geometry.coordinates))) return;
+    map.fitBounds(b, {padding: 48, maxZoom: 14});
+  }
+
+  function updateMapStatus() {
+    const html = mapError
+      ? "The map didn’t load (" + escapeHtml(mapError) + ').<button type="button" data-map-retry>Try again</button>'
+      : !mapReady ? "Loading map…"
+      : !mapResults.length ? "No events match. Remove a filter or try a different search."
+      : !mapPins.features.length ? "No events here have a map location."
+      : mapBlank ? "Base map unavailable. Showing venues only."
+      : "";
+    mapStatusEl.innerHTML = html;
+    mapStatusEl.hidden = !html;
+  }
+  mapStatusEl.addEventListener("click", (e) => {
+    if (e.target.closest("[data-map-retry]")) openMap();
+  });
+
+  function openMap() {
+    if (!mapLoading) {
+      mapError = null;
+      updateMapStatus();
+      mapLoading = loadMap().catch((e) => {
+        mapLoading = null;
+        mapError = e.message || String(e);
+        updateMapStatus();
+      });
+    }
+    return mapLoading;
+  }
+  function loadMapLibre() {
+    if (!document.querySelector("link[data-maplibre]")) {
+      const css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = MAPLIBRE_DIR + "maplibre-gl.css";
+      css.dataset.maplibre = "";
+      document.head.appendChild(css);
+    }
+    return import(MAPLIBRE_DIR + "maplibre-gl.mjs");
+  }
+  // OpenFreeMap's style, or null when it can't be reached in time.
+  async function loadStyle() {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), MAP_STYLE_TIMEOUT);
+    try {
+      const r = await fetch(MAP_STYLE_URL, {signal: ctl.signal});
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return await r.json();
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  async function loadMap() {
+    const [ml, style] = await Promise.all([loadMapLibre(), loadStyle()]);
+    if (mapReady) return;
+    const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    const accent = cssVar("--accent"), onAccent = cssVar("--accent-fg"), paper = cssVar("--bg");
+    mapBlank = !style;
+    const bounds = pinBounds();
+    map = new ml.Map({
+      container: mapEl,
+      style: style || {version: 8, glyphs: MAP_GLYPHS, sources: {}, layers: [
+        {id: "background", type: "background", paint: {"background-color": cssVar("--chip-bg")}}]},
+      ...(mapAt ? {center: [mapAt[1], mapAt[0]], zoom: mapAt[2]}
+        : bounds ? {bounds, fitBoundsOptions: {padding: 48, maxZoom: 14}}
+        : {center: [-122.43, 37.77], zoom: 11}),
+      minZoom: MAP_MIN_ZOOM, maxZoom: MAP_MAX_ZOOM, maxBounds: MAP_BOUNDS,
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    });
+    window.agoraMap = map;  // for tests and debugging
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+    map.addControl(new ml.NavigationControl({showCompass: false}), "top-right");
+    // OpenFreeMap's tiles carry their attribution (OpenFreeMap, OpenMapTiles,
+    // OpenStreetMap); the control shows it.
+    map.addControl(new ml.AttributionControl(), "bottom-right");
+    // Tiles or glyphs that fail (offline, blocked) are logged; the pins still work.
+    map.on("error", (e) => console.warn("map:", e.error?.message || e));
+    if (!map.isStyleLoaded()) await new Promise((resolve) => map.once("style.load", resolve));
+
+    // Clusters count events, not venues (clusterProperties sums them).
+    map.addSource("venues", {
+      type: "geojson", data: mapPins, cluster: true, clusterMaxZoom: CLUSTER_MAX_ZOOM,
+      clusterRadius: 40, clusterProperties: {events: ["+", ["get", "events"]]},
+    });
+    const isCluster = ["has", "point_count"];
+    const label = (size, color) => ({
+      layout: {"text-field": ["to-string", ["get", "events"]], "text-font": ["Noto Sans Bold"],
+               "text-size": size, "text-allow-overlap": true, "text-ignore-placement": true},
+      paint: {"text-color": color},
+    });
+    // Clusters get a soft halo; single venues a crisp ring.
+    map.addLayer({id: "clusters", type: "circle", source: "venues", filter: isCluster, paint: {
+      "circle-color": accent, "circle-stroke-color": accent, "circle-stroke-width": 6,
+      "circle-stroke-opacity": 0.3,
+      "circle-radius": ["step", ["get", "events"], 15, 25, 19, 100, 24, 500, 30],
+    }});
+    map.addLayer({id: "cluster-count", type: "symbol", source: "venues", filter: isCluster,
+                  ...label(12, onAccent)});
+    // A street-precision venue is a hollow pin: "around here", not "here".
+    const approx = ["get", "approx"];
+    map.addLayer({id: "venues", type: "circle", source: "venues", filter: ["!", isCluster], paint: {
+      "circle-color": ["case", approx, paper, accent],
+      "circle-stroke-color": ["case", approx, accent, paper],
+      "circle-stroke-width": ["case", approx, 2.5, 2],
+      "circle-radius": ["step", ["get", "events"], 11, 10, 13, 50, 16],
+    }});
+    map.addLayer({id: "venue-count", type: "symbol", source: "venues", filter: ["!", isCluster],
+                  ...label(11, ["case", approx, accent, onAccent])});
+
+    map.on("click", "clusters", async (e) => {
+      const f = e.features[0];
+      const src = map.getSource("venues");
+      const id = f.properties.cluster_id;
+      const zoom = await src.getClusterExpansionZoom(id);
+      if (zoom <= CLUSTER_MAX_ZOOM) {
+        map.easeTo({center: f.geometry.coordinates, zoom});
+      } else {
+        // Venues this close only separate once clustering stops: list them together.
+        const leaves = await src.getClusterLeaves(id, 1000, 0);
+        openPanel(leaves.map(l => l.properties.venue), f.geometry.coordinates);
+      }
+    });
+    map.on("click", "venues", (e) => openPanel([e.features[0].properties.venue], e.features[0].geometry.coordinates));
+    map.on("click", (e) => {
+      if (!map.queryRenderedFeatures(e.point, {layers: ["clusters", "venues"]}).length) closePanel();
+    });
+    for (const layer of ["clusters", "venues"]) {
+      map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
+    }
+    map.on("moveend", () => {
+      const c = map.getCenter();
+      mapAt = [c.lat, c.lng, map.getZoom()];
+      writeStateToUrl();
+    });
+    // For scripts/measure_load.py: the first frame with the pins drawn.
+    map.on("render", function pinsDrawn() {
+      if (!map.isSourceLoaded("venues")) return;
+      performance.mark("agora:map-pins");
+      map.off("render", pinsDrawn);
+    });
+    mapReady = true;
+    map.getSource("venues").setData(mapPins);  // the results may have changed while loading
+    updateMapStatus();
+  }
+
+  // The panel: a venue's events (or several venues', from a tight cluster)
+  // in the current results, as list rows.
+  function openPanel(ids, at) {
+    panelVenues = ids;
+    panelAll = false;
+    renderPanel();
+    mapPanelEl.scrollTop = 0;
+    if (at && !mapPanelEl.hidden) revealPin(at);
+  }
+  // Pan a pin out from under the panel (a bottom sheet on phones, a side
+  // panel on desktop), into the middle of the map that's still visible.
+  function revealPin(lngLat) {
+    const m = mapEl.getBoundingClientRect(), p = mapPanelEl.getBoundingClientRect();
+    const pt = map.project(lngLat);
+    const x = m.left + pt.x, y = m.top + pt.y;
+    if (x < p.left || x > p.right || y < p.top || y > p.bottom) return;
+    const side = p.top <= m.top + 1;  // full-height panel on the right
+    map.easeTo({center: lngLat, offset: side ? [-(p.width / 2), 0] : [0, -(p.height / 2)]});
+  }
+  function closePanel() {
+    panelVenues = null;
+    mapPanelEl.hidden = true;
+    mapPanelEl.innerHTML = "";
+  }
+  function renderPanel() {
+    if (!panelVenues) return;
+    const wanted = new Set(panelVenues);
+    const evs = mapResults.filter(ev => wanted.has(ev.venue));
+    if (!evs.length) { closePanel(); return; }  // filtered out
+    const ids = panelVenues.filter(id => evs.some(ev => ev.venue === id));
+    const one = ids.length === 1 ? venueInfo[ids[0]] : null;
+    const count = evs.length.toLocaleString() + (evs.length === 1 ? " event" : " events");
+    const sub = one ? [one.address, one.approx ? "Approximate location" : "", count]
+      : [ids.length + " venues", count];
+    const shown = panelAll ? evs : evs.slice(0, PANEL_CAP);
+    mapPanelEl.innerHTML = '<div class="panel-head"><div class="panel-title"><h2>'
+      + escapeHtml(one ? one.name : ids.map(id => venueInfo[id].name).join(" · ")) + "</h2>"
+      + '<div class="panel-sub">' + escapeHtml(sub.filter(Boolean).join(" · ")) + "</div>"
+      + (one ? '<div class="panel-actions"><button type="button" class="copy-btn" data-panel-list="'
+        + escapeHtml(ids[0]) + '">Show in list</button></div>' : "")
+      + '</div><button type="button" class="panel-close" data-panel-close aria-label="Close">×</button></div>'
+      + renderFlat(shown)
+      + (shown.length < evs.length
+        ? '<button type="button" class="day-more panel-more" data-panel-all>Show all ' + count + "</button>" : "");
+    mapPanelEl.hidden = false;
+  }
+  mapPanelEl.addEventListener("click", (e) => {
+    if (e.target.closest("[data-panel-close]")) { closePanel(); return; }
+    if (e.target.closest("[data-panel-all]")) { panelAll = true; renderPanel(); return; }
+    const toList = e.target.closest("[data-panel-list]");
+    if (toList) { setView("list"); setVenueFilter(toList.dataset.panelList); return; }
+    onRowClick(e);
+  });
+  mapPanelEl.addEventListener("keydown", onRowKeydown);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
+
+  if (events.length === 0) {
+    list.innerHTML = '<div class="empty">No upcoming events.</div>';
+    return;
+  }
+  filters.hidden = false;
+  readStateFromUrl();
+  render();
+  // Fill the search index once the first rows are on screen.
+  setTimeout(buildIndex, 300);
+  initCanvasMode();
+
+  function render() {
+    writeStateToUrl();
+    // Show the date fields' own placeholders while they're empty.
+    for (const el of [fromEl, toEl]) el.parentElement.classList.toggle("is-empty", !el.value);
+    const now = new Date();
+    const otherFiltersPass = (ev, ignoreArea = false) => {
+      if (ev._start < now) return false;
+      if ((selectedAreas.size || selectedHoods.size) && !ignoreArea && !inPlace(ev)) return false;
+      const evSources = ev.sources || [];
+      if (!evSources.some(s => selected.has(s))) return false;
+      if (dateFrom && ev._start < dateFrom) return false;
+      if (dateTo && ev._start > dateTo) return false;
+      if (locationFilter && ev.location !== locationFilter) return false;
+      if (venueFilter && ev.venue !== venueFilter) return false;
+      // Type filter: OR within the facet; a selected partial path (e.g. "talk")
+      // matches any deeper path on the event ("talk.reading") — branch match.
+      if (selectedTypes.size) {
+        const paths = evTypePaths(ev);
+        const hit = [...selectedTypes].some(sel =>
+          paths.some(p => p === sel || p.startsWith(sel + ".")));
+        if (!hit) return false;
+      }
+      // Topic filter (all-on, deselect to narrow). When a strict subset is
+      // selected the filter is ACTIVE: show only events carrying one of the
+      // selected topics — untagged events are hidden. With every topic selected
+      // (the default) the filter is off and everything shows.
+      if (topicFilterActive()) {
+        const evTopics = ev.topics || [];
+        if (!evTopics.some(t => selectedTopics.has(t))) return false;
+      }
+      return true;
+    };
+
+    let filtered;
+    let flat = false;
+    if (rankedOrder) {
+      // Search-active branch: apply other filters AFTER ranking (spec §1.3),
+      // preserving MiniSearch's descending-score order.
+      filtered = rankedOrder.map(id => events[id]).filter(ev => otherFiltersPass(ev));
+      flat = true;
+    } else {
+      filtered = events.filter(ev => otherFiltersPass(ev));
+    }
+
+    const n = (x) => x.toLocaleString();
+    // With an area chosen, say how many otherwise-matching events have no
+    // known area (unknown or pending venue) and so aren't shown — with a
+    // neighborhood chosen, also SF events whose venue has none.
+    let noAreaHtml = "";
+    if (selectedAreas.size || selectedHoods.size) {
+      const pool = rankedOrder ? rankedOrder.map(id => events[id]) : events;
+      const unknown = (ev) => ev.region == null || (selectedHoods.size && ev.region === "sf" && !ev._hood);
+      const noArea = pool.filter(ev => unknown(ev) && otherFiltersPass(ev, true)).length;
+      if (noArea) noAreaHtml = '<span class="no-area">' + n(noArea) + (noArea === 1 ? " event has" : " events have")
+        + (selectedHoods.size ? " no known area or neighborhood and " : " no known area and ")
+        + (noArea === 1 ? "isn’t" : "aren’t") + " shown.</span>";
+    }
+    // The map shows the same results; say how many it can't place.
+    const pins = view === "map" ? buildPins(filtered) : null;
+    const noMapHtml = pins && pins.unmapped ? '<span class="no-area">' + n(pins.unmapped)
+      + (pins.unmapped === 1 ? " event has" : " events have") + " no map location and "
+      + (pins.unmapped === 1 ? "isn’t" : "aren’t") + " shown.</span>" : "";
+    // The line above the list only carries notes (events a filter can't place);
+    // the result count and "updated" time were noise, so they're gone.
+    meta.innerHTML = noAreaHtml + noMapHtml;
+    meta.hidden = !meta.innerHTML;
+    renderChrome(filtered, flat);
+    if (pins) {
+      // The list is rebuilt when you switch back.
+      updateMap(filtered, pins.features);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="empty">No events match. Remove a filter or try a different search.</div>';
+      return;
+    }
+    queuePos = 0; queueFlat = flat;
+    queue = flat ? filtered : groupByDay(filtered);
+    // A single day's results (Today, Tomorrow, a one-day range) show in full:
+    // the reader already chose that day.
+    dayCap = !flat && queue.length === 1 ? Infinity : DAY_CAP;
+    list.innerHTML = "";
+    list.appendChild(sentinel);
+    renderMore();
+    currentDay = null;  // the strip was rebuilt
+    scheduleDayUpdate();
+  }
+
+  // The pills for each active filter, as [clear-key, label, value?].
+  function activeFilterList() {
+    const out = [];
+    if (selected.size !== allSources.length) out.push(["sources", summaryEl.textContent]);
+    for (const id of selectedAreas) out.push(["area", regionLabels.get(id) || id, id]);
+    for (const id of selectedHoods) out.push(["hood", hoodLabels.get(id) || id, id]);
+    for (const path of selectedTypes) out.push(["type", typeLabels.get(path) || path, path]);
+    if (topicFilterActive()) out.push(["topics", topicSummaryEl.textContent]);
+    if (dateFrom || dateTo) {
+      const preset = document.querySelector(".presets .preset-btn.active");
+      const fmt = (d) => rowDateFmt.format(d);
+      out.push(["dates", preset ? preset.textContent
+        : dateFrom && dateTo ? fmt(dateFrom) + " to " + fmt(dateTo)
+        : dateFrom ? "From " + fmt(dateFrom) : "Until " + fmt(dateTo)]);
+    }
+    if (locationFilter) out.push(["location", locationFilter]);
+    if (venueFilter) out.push(["venue", venueInfo[venueFilter].name]);
+    return out;
+  }
+
+  // Everything around the list that depends on the current results: active
+  // filter pills, the Filters badge, the sheet's Show button, the day strip.
+  function renderChrome(filtered, flat) {
+    const active = activeFilterList();
+    activeFiltersEl.innerHTML = active.map(([key, label, val]) =>
+      '<span class="active-pill"><span class="pill-label">' + escapeHtml(label) + "</span>"
+      + '<button type="button" class="pill-clear" data-clear="' + key + '"'
+      + (val ? ' data-val="' + escapeHtml(val) + '"' : "")
+      + ' aria-label="Remove filter: ' + escapeHtml(label) + '">×</button></span>'
+    ).join("");
+    filtersCountEl.hidden = active.length === 0;
+    filtersCountEl.textContent = active.length;
+    // The whole Filters button lights up while any filter is on.
+    filtersBtnEl.classList.toggle("active", active.length > 0);
+    resetEl.classList.toggle("active", active.length > 0);
+    filtersDoneEl.textContent = filtered.length === 0 ? "No events match"
+      : "Show " + filtered.length.toLocaleString() + (filtered.length === 1 ? " event" : " events");
+
+    // Day strip: the first DAY_STRIP_MAX days that have results (grouped view only).
+    const days = [];
+    if (!flat && view === "list") {
+      for (const ev of filtered) {
+        const key = toISODate(ev._start);
+        if (days.length && days[days.length - 1][0] === key) continue;
+        days.push([key, ev._start]);
+        if (days.length >= DAY_STRIP_MAX) break;
+      }
+    }
+    dayStripEl.hidden = days.length < 2;
+    let prevMonth = null;
+    dayStripEl.innerHTML = days.map(([key, d]) => {
+      // Weekday, date, month on every button; the first day of a new month
+      // after the strip's start gets the month highlighted.
+      const month = d.getMonth();
+      const newMonth = prevMonth !== null && month !== prevMonth;
+      prevMonth = month;
+      return '<button type="button" class="day-btn' + (newMonth ? " new-month" : "") + '" data-day="'
+        + key + '" aria-label="' + escapeHtml(dateFmt.format(d)) + '"><span class="dow">'
+        + escapeHtml(stripDowFmt.format(d)) + '</span><span class="dom">' + d.getDate()
+        + '</span><span class="mon">' + escapeHtml(stripMonthFmt.format(d)) + "</span></button>";
+    }).join("");
+  }
+
+  // One tag chip. kind = "type" | "topic"; val is the dot-path or slug.
+  function tagChip(kind, val, label, hue, active) {
+    const tip = kind === "topic" ? "Show only " + label : "Filter by " + label;
+    return '<button type="button" class="tag-chip tag-' + kind + (active ? " on" : "")
+      + '" data-tagkind="' + kind + '" data-tagval="' + escapeHtml(val) + '"'
+      + ' style="--h:' + hue + '" title="' + escapeHtml(tip) + '">'
+      + escapeHtml(label) + "</button>";
+  }
+
+  // The tag row for an event: its type chips then topic chips (empty → "").
+  function renderTags(ev) {
+    const chips = [];
+    for (const path of evTypePaths(ev)) {
+      chips.push(tagChip("type", path, typeLabels.get(path) || path,
+                         GROUP_HUE.type, selectedTypes.has(path)));
+    }
+    for (const slug of ev.topics || []) {
+      const m = topicMeta.get(slug);
+      if (!m) continue;
+      chips.push(tagChip("topic", slug, m.label, topicHue(slug),
+                         topicFilterActive() && selectedTopics.has(slug)));
+    }
+    return chips.length ? '<div class="tags">' + chips.join("") + "</div>" : "";
+  }
+
+  // --- Add to calendar: a Google Calendar link, or a one-event .ics file
+  // (Apple Calendar, Outlook) built in the browser. Events carry only a
+  // start time, so the calendar entry runs CAL_HOURS. ---
+  const CAL_HOURS = 2;
+  const calStamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const calEnd = (ev) => new Date(ev._start.getTime() + CAL_HOURS * 3600e3);
+  // The full description when it's loaded, else the summary (the link is
+  // always there).
+  const calNotes = (ev, maxDesc = Infinity, text = fullDescriptions.get(ev._uid) || ev.summary) => [
+    text && text.length > maxDesc ? text.slice(0, maxDesc).replace(/\s+\S*$/, "") + "…" : text,
+    ev.url,
+    "Listed by " + (ev.sources || []).join(", ") + " on Agora",
+  ].filter(Boolean).join("\n\n");
+  // Google Calendar's "add event" link: opens a pre-filled event on the web,
+  // or in the Google Calendar app on a phone. The description is trimmed to
+  // keep the URL well under browser and Google length limits.
+  function googleCalUrl(ev) {
+    const p = new URLSearchParams({
+      action: "TEMPLATE",
+      text: ev.title,
+      dates: calStamp(ev._start) + "/" + calStamp(calEnd(ev)),
+      details: calNotes(ev, 800),
+    });
+    if (calLocation(ev)) p.set("location", calLocation(ev));
+    return "https://calendar.google.com/calendar/render?" + p.toString();
+  }
+  function closeCalMenus(except) {
+    for (const d of document.querySelectorAll("details.cal[open]")) if (d !== except) d.open = false;
+  }
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest("details.cal")) closeCalMenus();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCalMenus(); });
+  function icsText(ev) {
+    // RFC 5545 text escaping: backslash, semicolon, comma, newline.
+    const esc = (t) => String(t).replace(/\\/g, "\\\\").replace(/[;,]/g, "\\$&")
+      .replace(/\r?\n/g, "\\n");
+    const stamp = calStamp, end = calEnd(ev), notes = calNotes(ev);
+    const lines = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Agora//Bay Area events//EN",
+      "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      "UID:" + (ev._uid || ev.id) + "@agora",
+      "DTSTAMP:" + stamp(new Date()),
+      "DTSTART:" + stamp(ev._start),
+      "DTEND:" + stamp(end),
+      "SUMMARY:" + esc(ev.title),
+    ];
+    if (calLocation(ev)) lines.push("LOCATION:" + esc(calLocation(ev)));
+    lines.push("DESCRIPTION:" + esc(notes));
+    if (ev.url) lines.push("URL:" + ev.url);
+    lines.push("END:VEVENT", "END:VCALENDAR");
+    return lines.map(foldIcsLine).join("\r\n") + "\r\n";
+  }
+  // Lines longer than 75 bytes continue on the next line after one space.
+  function foldIcsLine(line) {
+    const enc = new TextEncoder();
+    let out = "", cur = "", bytes = 0;
+    for (const ch of line) {
+      const n = enc.encode(ch).length;
+      if (bytes + n > 74) { out += cur + "\r\n "; cur = ""; bytes = 1; }
+      cur += ch; bytes += n;
+    }
+    return out + cur;
+  }
+  function downloadIcs(ev) {
+    const blob = new Blob([icsText(ev)], {type: "text/calendar;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (ev.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60)
+      || "event") + ".ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // Build one event's card HTML. `timeHtml` is the pre-formatted, already-escaped
+  // time string to place in the `.time` slot — callers control whether it's a
+  // time-only string ("8:00 PM", grouped view) or a full date+time ("Fri Oct 4 · 8:00 PM",
+  // search-active flat view).
+  function renderEventRow(ev, timeHtml) {
+    const title = escapeHtml(ev.title);
+    const titleHtml = ev.url
+      ? '<a href="' + escapeHtml(ev.url) + '" target="_blank" rel="noopener">' + title + "</a>"
+      : title;
+    // A known venue shows its name (and room); the source's own text and
+    // the address go in the tooltip. Clicking filters to the whole venue.
+    const vLabel = venueLabel(ev);
+    const vAddr = vLabel && venueInfo[ev.venue].address;
+    const loc = vLabel
+      ? '<button type="button" class="location-btn" data-venue="' + escapeHtml(ev.venue)
+          + '" title="' + escapeHtml([ev.location, vAddr].filter(t => t && t !== vLabel)
+            .concat("Show only events at " + venueInfo[ev.venue].name).join("\n")) + '">'
+          + escapeHtml(vLabel) + "</button>"
+      : ev.location
+      ? '<button type="button" class="location-btn" data-location="'
+          + escapeHtml(ev.location) + '" title="Show only events here">'
+          + escapeHtml(ev.location) + "</button>"
+      : "";
+    // Always name the source(s), even when the location repeats it: hiding it
+    // only when the location text contained the name was inconsistent
+    // ("Berkeley Rep" vs "Berkeley Repertory Theatre").
+    const srcs = ev.sources || [];
+    const src = srcs.length ? '<span class="source">' + srcs.map(s =>
+      '<button type="button" class="source-btn" data-source="' + escapeHtml(s)
+      + '" title="Show only events listed by ' + escapeHtml(s) + '">' + escapeHtml(s) + "</button>"
+    ).join(", ") + "</span>" : "";
+    const where = loc || src ? '<div class="where">' + loc + src + "</div>" : "";
+    const desc = renderDescription(ev.summary, ev.more, ev._uid, fullDescriptions.get(ev._uid));
+    // A tile tinted by the first topic's group and labelled with the type
+    // ("Talk", "Screening"); the image, if any, covers it — and removes
+    // itself if it fails to load, so a dead link shows the tile too.
+    // The shorter half of a two-part type ("Performance / Show" → "Show")
+    // so the label fits a phone-sized tile.
+    const typeLabel = (typeLabels.get((ev.types || [])[0]?.[0]) || "").split(" / ")
+      .reduce((a, b) => (b.length < a.length ? b : a));
+    const hue = ev.topics?.length ? topicHue(ev.topics[0]) : GROUP_HUE.type;
+    // The tile links to the event too (a bigger target than the title on a
+    // phone); hidden from keyboards and screen readers, which have the title.
+    const thumbTag = ev.url ? "a" : "div";
+    const thumb = "<" + thumbTag + ' class="thumb" style="--h:' + hue + '"'
+      + (ev.url ? ' href="' + escapeHtml(ev.url) + '" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"' : "") + ">"
+      + (typeLabel ? '<span class="thumb-label">' + escapeHtml(typeLabel) + "</span>" : "")
+      + (ev.image_url
+        ? '<img loading="lazy" decoding="async" alt="" src="' + escapeHtml(ev.image_url)
+          + '" onerror="this.remove()">'
+        : "")
+      + "</" + thumbTag + ">";
+    return (
+      '<article class="event" data-start="' + escapeHtml(ev.start_time)
+        + '" data-region="' + escapeHtml(ev.region || "") + '">' +
+        '<div class="time">' + timeHtml + "</div>" +
+        '<div class="details">' +
+          '<div class="title">' + titleHtml + "</div>" +
+          where + desc +
+          '<div class="row-foot">' + renderTags(ev) + canvasAddHtml(ev)
+            + '<details class="cal" data-id="' + ev.id + '">'
+            + '<summary class="cal-btn" aria-label="Add ' + title + ' to your calendar">Add to calendar</summary>'
+            + '<div class="cal-menu">'
+            + '<a class="cal-item cal-google" target="_blank" rel="noopener">Google Calendar</a>'
+            + '<button type="button" class="cal-item cal-ics" data-id="' + ev.id + '">Apple or Outlook (.ics)</button>'
+            + "</div></details></div>" +
+        "</div>" +
+        thumb +
+      "</article>"
+    );
+  }
+
+  // Time-sorted events → [{key, date, events}] per local calendar day.
+  function groupByDay(evs) {
+    const days = [];
+    for (const ev of evs) {
+      const key = toISODate(ev._start);
+      const last = days[days.length - 1];
+      if (last && last.key === key) last.events.push(ev);
+      else days.push({key, date: ev._start, events: [ev]});
+    }
+    return days;
+  }
+
+  // The sticky day heading carries the date, so rows show only the time.
+  // (A function declaration, not a const: render() runs during
+  // readStateFromUrl(), before this line, and a const would still be in its
+  // temporal dead zone.)
+  function dayRows(evs) {
+    return evs.map(ev => renderEventRow(ev, timeHtml(ev._start))).join("");
+  }
+
+  // One day of the grouped view: heading, its first dayCap rows, and a
+  // button for the rest.
+  function renderDay(day) {
+    const rest = day.events.length - dayCap;
+    return '<section class="day" data-day="' + day.key + '">'
+      + '<h2 class="date" data-day="' + day.key + '">' + escapeHtml(dateFmt.format(day.date)) + "</h2>"
+      + dayRows(day.events.slice(0, dayCap))
+      + (rest > 0
+        ? '<button type="button" class="day-more" data-day="' + day.key + '">Show ' + rest
+          + " more on " + escapeHtml(dowFmt.format(day.date)) + "</button>"
+        : "")
+      + "</section>";
+  }
+
+  // "Show N more" expands that day in place.
+  list.addEventListener("click", (e) => {
+    const btn = e.target.closest(".day-more");
+    if (!btn) return;
+    const day = queue.find(d => d.key === btn.dataset.day);
+    if (!day) return;
+    btn.insertAdjacentHTML("beforebegin", dayRows(day.events.slice(dayCap)));
+    // Keep keyboard focus in the list: move it to the first revealed event.
+    const section = btn.closest(".day");
+    btn.remove();
+    section.querySelectorAll(".event")[dayCap]?.querySelector("a, button")
+      ?.focus({preventScroll: true});
+  });
+
+  // Flat ranked rendering — used when a search query is active. No date
+  // headers; each row's `.time` shows the full date + time so the reader
+  // always knows *when* the top-of-list result is. (flatDateFmt is declared
+  // near the top of the IIFE so it's initialized before readStateFromUrl,
+  // which can trigger a search-active render during load via a ?q= link.)
+  function renderFlat(events) {
+    const parts = [];
+    for (const ev of events) {
+      const when = '<span class="td-date">' + escapeHtml(flatDateFmt.format(ev._start))
+        + "</span>" + timeHtml(ev._start);
+      parts.push(renderEventRow(ev, when));
+    }
+    return parts.join("");
+  }
+
+  // "7:30" with its "PM" in a separate span so it can be set smaller.
+  function timeHtml(d) {
+    let main = "", period = "";
+    for (const part of timeFmt.formatToParts(d)) {
+      if (part.type === "dayPeriod") period += part.value;
+      else main += part.value;
+    }
+    return '<span class="td-time">' + escapeHtml(main.trim())
+      + (period ? '<span class="ampm">' + escapeHtml(period.trim()) + "</span>" : "")
+      + "</span>";
+  }
+
+  // --- Canvas mode: "+ Add" on every row puts the event on the active
+  // canvas (canvas.html); a tray names the canvas. The canvas's own page is
+  // where friends vote; this page only adds and removes. ---
+  function canvasAddHtml(ev) {
+    if (!canvasMode) return "";
+    const on = canvasItemId(ev) !== null;
+    return '<button type="button" class="canvas-add" data-id="' + ev.id + '" aria-pressed="' + on
+      + '" aria-label="' + (on ? "Remove from " : "Add to ") + escapeHtml(canvasMode.name) + '">'
+      + (on ? "✓ Added" : "+ Add") + "</button>";
+  }
+  // The canvas item for this event: by event id, or by title + start time
+  // when the id changed after a re-scrape.
+  function canvasItemId(ev) {
+    return canvasMode.items.get(ev._uid) ?? canvasMode.items.get(ev.title + "|" + ev.start_time) ?? null;
+  }
+  function loadCanvasView(v) {
+    const items = new Map();
+    for (const it of v.items) {
+      if (!it.event) continue;
+      items.set(it.event.id, it.id);
+      items.set(it.event.title + "|" + it.event.start_time, it.id);
+    }
+    canvasMode = {id: v.canvas.id, name: v.canvas.name, count: v.items.length, items};
+    AC.setActiveCanvas(v.canvas);
+    AC.rememberCanvas(v.canvas);
+  }
+  const canvasApiPath = (sub) => "/canvases/" + encodeURIComponent(canvasMode.id) + (sub || "");
+
+  async function initCanvasMode() {
+    if (!AC || !AC.betaEnabled()) return;
+    planEl.hidden = false;
+    planBtnEl.addEventListener("click", startCanvas);
+    trayEl.addEventListener("click", (e) => {
+      if (e.target.closest("[data-tray-done]")) endCanvasMode();
+    });
+    const id = canvasParam || AC.activeCanvas()?.id;
+    if (!id) return;
+    try {
+      loadCanvasView(await AC.api("GET", "/canvases/" + encodeURIComponent(id)));
+    } catch (e) {
+      if (e.status === 404) AC.setActiveCanvas(null);
+      AC.toast(e.status === 404 ? "That canvas doesn't exist any more." : e.message);
+      canvasMode = null;
+    }
+    canvasPending = null;
+    updateCanvasUi();
+  }
+  // Re-read the canvas after a change (also picks up friends' edits).
+  async function syncCanvas() {
+    try { loadCanvasView(await AC.api("GET", canvasApiPath())); } catch {}
+  }
+  async function startCanvas() {
+    let c;
+    try { c = await AC.createCanvasDialog(); } catch (e) { AC.toast(e.message); return; }
+    if (!c) return;
+    canvasMode = {id: c.id, name: c.name, count: 0, items: new Map()};
+    AC.setActiveCanvas(c);
+    updateCanvasUi();
+    // A canvas with dates narrows the list to them (still changeable).
+    if (c.date_from || c.date_to) {
+      setDateRange(c.date_from ? new Date(c.date_from + "T00:00:00") : null,
+                   c.date_to ? new Date(c.date_to + "T00:00:00") : null);
+    }
+    AC.toast("Collection started. Tap + Add on events that interest you.");
+  }
+  function endCanvasMode() {
+    canvasMode = null;
+    canvasPending = null;
+    AC.setActiveCanvas(null);
+    updateCanvasUi();
+  }
+  async function toggleInCanvas(ev, btn) {
+    if (!canvasMode || !ev) return;
+    const who = AC.currentName();  // no prompt: adding is curating
+    const itemId = canvasItemId(ev);
+    btn.disabled = true;
+    try {
+      if (itemId) {
+        await AC.api("DELETE", canvasApiPath("/items/" + encodeURIComponent(itemId)), {actor_name: who});
+        AC.toast("Removed from " + canvasMode.name);
+      } else {
+        await AC.api("POST", canvasApiPath("/items"), {event_id: ev._uid, actor_name: who});
+      }
+    } catch (e) {
+      AC.toast(e.message);
+    }
+    await syncCanvas();
+    updateCanvasUi();
+  }
+  // Tray, the "+ Add" buttons on rendered rows, and the URL's ?canvas=.
+  function updateCanvasUi() {
+    document.body.classList.toggle("canvas-mode", !!canvasMode);
+    trayEl.hidden = !canvasMode;
+    trayEl.innerHTML = canvasMode
+      ? '<span class="tray-label">Adding to <b>' + escapeHtml(canvasMode.name) + "</b> · "
+        + canvasMode.count + (canvasMode.count === 1 ? " item" : " items") + "</span>"
+        + '<a href="' + escapeHtml(AC.canvasPath(canvasMode.id)) + '">View</a>'
+        + '<button type="button" data-tray-done>Done</button>'
+      : "";
+    for (const cal of document.querySelectorAll("details.cal[data-id]")) {
+      cal.parentNode.querySelector(".canvas-add")?.remove();
+      if (canvasMode) cal.insertAdjacentHTML("beforebegin", canvasAddHtml(events[+cal.dataset.id]));
+    }
+    writeStateToUrl();
+  }
+})();
+
+// Pick the first sentence for the preview. Falls back to a hard char cap so a
+// single run-on sentence still gets truncated. The `\.\s|\!\s|\?\s` lookahead
+// keeps the terminator in the match while requiring real word-boundary
+// whitespace so we don't split on abbreviations at end of string.
+const PREVIEW_MAX = 180;
+function firstSentence(text) {
+  const t = text.replace(/\s+/g, " ").trim();
+  const m = t.match(/^[^.!?]*[.!?](?=\s|$)/);
+  let s = m ? m[0].trim() : t;
+  if (s.length > PREVIEW_MAX) s = s.slice(0, PREVIEW_MAX).replace(/\s+\S*$/, "").trim();
+  return s;
+}
+// `summary` is the first sentence; `more` says there's more, and `full` is
+// the whole text when descriptions.json has loaded (else filled on tap).
+function renderDescription(summary, more, uid, full) {
+  if (!summary) return "";
+  // Nothing to reveal — render as plain (non-interactive) text.
+  if (!more) return '<div class="description">' + escapeHtml(summary) + "</div>";
+  return (
+    '<div class="description" role="button" tabindex="0" aria-label="Expand description"' +
+      ' data-uid="' + escapeHtml(uid) + '">' +
+      '<span class="desc-preview">' + escapeHtml(summary) +
+        '<span class="desc-toggle">… more</span></span>' +
+      '<span class="desc-full">' + (full ? escapeHtml(full) +
+        ' <span class="desc-toggle">less</span>' : "") + "</span>" +
+    "</div>"
+  );
+}
+
+function escapeHtml(s) {
+  return s == null ? "" : String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+</script>
+</body>
+</html>
