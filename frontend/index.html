@@ -943,18 +943,21 @@
   };
   const taxonomy = data.taxonomy || {axes: {type: {tree: {}}, topic: {values: {}}}};
   // Flatten the type tree into path→label (dot-joined path, e.g. "talk.reading").
+  const zhTypes = {"performance":"表演／演出","screening":"影像放映","talk":"講座","reading":"閱讀／作家分享","lecture":"專題演講","panel":"座談／討論","conversation":"對談／問答","podcast":"Podcast 現場錄製","workshop":"工作坊／課程","exhibition":"展覽","social":"社交交流","party-club":"派對／夜店","mixer-meetup":"交流聚會","dance-social":"舞蹈交流","book-club":"讀書會","language-exchange":"語言交換","games-hobby":"遊戲／興趣社團","gala-fundraiser":"晚宴／募款","food-drink":"美食飲品"};
+  const zhTopics = {"poetry":"詩歌","fiction":"小說","nonfiction":"非虛構文學","comics-zines":"漫畫／獨立刊物","books-authors":"書籍／作家","writing":"寫作","jazz":"爵士樂","rock-indie":"搖滾／獨立音樂","pop":"流行音樂","hiphop-rnb":"嘻哈／節奏藍調","electronic":"電子音樂","classical":"古典音樂","folk-americana":"民謠／美式根源音樂","world-music":"世界音樂","blues":"藍調","soul-funk":"靈魂樂／放克","punk-metal":"龐克／金屬","country":"鄉村音樂","music":"其他音樂","theater":"戲劇","musical-theater":"音樂劇","opera":"歌劇","dance":"舞蹈","comedy":"喜劇","spoken-word":"口語表演","film":"電影","documentary":"紀錄片","visual-art":"視覺藝術","photography":"攝影","design":"設計","architecture":"建築","craft":"手作／工藝","history":"歷史","science":"科學","politics":"政治／社會","tech":"科技／數位","business":"商業／職涯","language":"語言","education":"教育／學習","food-drink":"美食飲品","wine":"葡萄酒","wellness":"健康／運動","nature-outdoors":"自然／戶外","salsa":"莎莎舞","bachata":"巴恰達舞","zouk":"祖克舞","tango":"探戈","swing":"搖擺舞","dance-party":"舞會／自由舞蹈","trivia":"益智問答","karaoke":"卡拉 OK","bingo":"賓果","drag":"變裝表演","games":"遊戲／桌遊","club-night":"DJ／夜店","women":"女性","lgbtq":"多元性別","latino":"拉丁美洲文化","asian-american":"亞裔美國人","black-diaspora":"非裔文化","jewish":"猶太文化","family-kids":"親子／家庭"};
+  const zhGroups = {"Literary":"文學","Music":"音樂","Theater / Stage":"劇場／舞台","Screen":"影視","Art & design":"藝術與設計","Ideas":"知識與思想","Life":"生活","Dance styles":"舞蹈類型","Communities":"社群","Nightlife":"夜生活"};
   const typeLabels = new Map();
   (function walkTypes(node, prefix) {
     for (const [slug, child] of Object.entries(node || {})) {
       const path = prefix ? prefix + "." + slug : slug;
-      typeLabels.set(path, child.label || slug);
+      typeLabels.set(path, zhTypes[slug] || child.label || slug);
       if (child.children) walkTypes(child.children, path);
     }
   })(taxonomy.axes?.type?.tree, "");
   // topic slug → {label, group}
   const topicMeta = new Map(
     Object.entries(taxonomy.axes?.topic?.values || {})
-      .map(([slug, v]) => [slug, {label: v.label || slug, group: v.group || ""}])
+      .map(([slug, v]) => [slug, {label: zhTopics[slug] || v.label || slug, group: v.group || ""}])
   );
   const topicHue = (slug) => GROUP_HUE[topicMeta.get(slug)?.group] ?? 0;
   // An event's types are arrays of path-segments; join to dot-paths for matching.
@@ -1236,8 +1239,8 @@
         '<label class="dropdown-item dropdown-group-item" data-group="' + escapeHtml(group) + '">'
         + '<input type="checkbox" data-group-cb="' + escapeHtml(group) + '">'
         + '<span class="topic-swatch" style="--h:' + ghue + '"></span>'
-        + '<span class="dropdown-group-label">' + escapeHtml(group) + "</span>"
-        + '<button type="button" class="only-btn" data-only-group="' + escapeHtml(group) + '">Only</button>'
+        + '<span class="dropdown-group-label">' + escapeHtml(zhGroups[group] || group) + "</span>"
+        + '<button type="button" class="only-btn" data-only-group="' + escapeHtml(group) + '">僅此項</button>'
         + '<span class="count">' + (groupCounts.get(group) || 0) + "</span></label>"
       );
       for (const slug of topicsByGroup.get(group)) {
@@ -1246,7 +1249,7 @@
           + '<input type="checkbox" data-topic-cb="' + escapeHtml(slug) + '">'
           + '<span class="topic-swatch" style="--h:' + topicHue(slug) + '"></span>'
           + '<span>' + escapeHtml(topicMeta.get(slug).label) + "</span>"
-          + '<button type="button" class="only-btn" data-only-topic="' + escapeHtml(slug) + '">Only</button>'
+          + '<button type="button" class="only-btn" data-only-topic="' + escapeHtml(slug) + '">僅此項</button>'
           + '<span class="count">' + (topicCounts.get(slug) || 0) + "</span></label>"
         );
       }
