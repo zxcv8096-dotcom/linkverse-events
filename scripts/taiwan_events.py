@@ -9,6 +9,40 @@ AGENT = 'LinkverseEvents/1.0'
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=25) as response:
         return response.read(5000000)
+def classify(title, description):
+    text = title + ' ' + description
+    rules = [
+        ('social', 'book-club', 'books-authors', ['讀書會','共讀']),
+        ('social', 'language-exchange', 'language', ['語言交換','語言交流']),
+        ('social', 'games-hobby', 'games', ['桌遊','棋藝']),
+        ('social', 'mixer-meetup', 'business', ['創業','財商','商務交流',' networking']),
+        ('social', 'mixer-meetup', 'wellness', ['羽球','匹克球','健走','運動','瑜珈']),
+        ('social', 'mixer-meetup', 'nature-outdoors', ['登山','露營','健行']),
+        ('social', 'food-drink', 'food-drink', ['聚餐','餐敘','美食']),
+        ('workshop', None, 'craft', ['手作','工藝']),
+        ('talk', None, 'education', ['講座','分享會']),
+        ('workshop', None, 'education', ['課程','工作坊']),
+        ('exhibition', None, 'visual-art', ['展覽','藝展']),
+        ('performance', None, 'music', ['音樂會','演唱會']),
+    ]
+    for parent, child, topic, words in rules:
+        if any(word in text for word in words):
+            return [[parent, child] if child else [parent]], [topic]
+    return [], []
+
+def merge_events(old, fresh):
+    merged = {}
+    for event in old + fresh:
+        if event.get('region') not in CITIES: continue
+        try:
+            if datetime.fromisoformat(event['start_time']) <= datetime.now(timezone.utc): continue
+        except (ValueError, KeyError, TypeError): continue
+        key = (re.sub(r'\s+', '', event.get('title','')).casefold(), datetime.fromisoformat(event['start_time']).astimezone(timezone.utc).isoformat(), event['region'])
+        if key in merged:
+            event = {**merged[key], **event, 'sources': sorted(set(merged[key].get('sources', []) + event.get('sources', [])))}
+        merged[key] = event
+    return sorted(merged.values(), key=lambda e: datetime.fromisoformat(e['start_time']))
+
 def main():
     robots = urllib.robotparser.RobotFileParser('https://kktix.com/robots.txt')
     robots.parse(get(robots.url).decode().splitlines())
@@ -30,11 +64,12 @@ def main():
             dt = datetime.fromisoformat(f'{y:04}-{m:02}-{d:02}T{h:02}:{minute:02}:00+08:00')
         except ValueError: continue
         if dt <= datetime.now(timezone.utc): continue
-        events.append({'id':hashlib.sha256(link.encode()).hexdigest()[:24],'title':title,'start_time':dt.isoformat(),'location':city,'region':city,'url':link,'sources':['KKTIX'],'types':[],'topics':[],'summary':'','more':False})
+        types, topics = classify(title, plain)
+        events.append({'id':hashlib.sha256(link.encode()).hexdigest()[:24],'title':title,'start_time':dt.isoformat(),'location':city,'region':city,'url':link,'sources':['KKTIX'],'types':types,'topics':topics,'summary':'','more':False})
     if not events: raise RuntimeError('No verified Taiwan events parsed; retaining existing manifest')
     path=Path('frontend/events.json')
     old=json.loads(path.read_text())
-    old.update(generated_at=datetime.now(timezone.utc).isoformat(),regions=[{'id':c,'label':c} for c in CITIES],neighborhoods=[],venues={},events=list({e['id']:e for e in events}.values()))
+    old.update(generated_at=datetime.now(timezone.utc).isoformat(),regions=[{'id':c,'label':c} for c in CITIES],neighborhoods=[],venues={},events=merge_events(old.get('events', []), events))
     path.write_text(json.dumps(old,ensure_ascii=False,separators=(',',':')))
     print(f'Collected {len(events)} events')
 if __name__=='__main__': main()
