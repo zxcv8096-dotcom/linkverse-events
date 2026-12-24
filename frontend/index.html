@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agora — Bay Area events</title>
+<title>Agora｜灣區活動</title>
 <meta name="description" content="Concerts, readings, screenings, talks and more around the Bay, in one calendar.">
 <meta name="theme-color" content="#eef1f2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e1822" media="(prefers-color-scheme: dark)">
@@ -99,7 +99,7 @@
     padding: 20px 0 6px;
     display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
   }
-  /* "Start a collection" (a canvas, canvas.html): save events for yourself
+  /* "建立收藏清單" (a canvas, canvas.html): save events for yourself
      or plan with friends. */
   .masthead-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
   .plan { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
@@ -481,9 +481,9 @@
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --chip-s: 52%; --chip-l: 72%; } }
   :root[data-theme="dark"] { --chip-s: 52%; --chip-l: 72%; }
   .tags { display: flex; flex-wrap: wrap; gap: 5px; }
-  /* Tags, then "Add to calendar" pushed to the right edge. */
+  /* Tags, then "加入行事曆" pushed to the right edge. */
   .row-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 8px; }
-  /* "Add to calendar" opens a small menu: Google Calendar (a link that
+  /* "加入行事曆" opens a small menu: Google Calendar (a link that
      opens a pre-filled event) or an .ics file for Apple / Outlook. */
   .cal { position: relative; margin-left: auto; }
   /* Canvas mode: "+ Add" on each row, and a tray naming the canvas. */
@@ -598,7 +598,7 @@
   .meta .no-area { flex-basis: 100%; }
   .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 
-  /* SF neighborhoods: a dropdown nested under the Area chips. */
+  /* 舊金山行政區: a dropdown nested under the Area chips. */
   .hood-dropdown { margin-top: 10px; }
   .hood-dropdown .dropdown-item .count { margin-left: auto; }
 
@@ -678,7 +678,7 @@
 </head>
 <body>
 <header class="masthead">
-  <button type="button" class="theme-btn" id="theme-btn" aria-label="Switch theme">
+  <button type="button" class="theme-btn" id="theme-btn" aria-label="切換主題">
     <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4"/>
       <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
@@ -688,14 +688,14 @@
     </svg>
   </button>
   <div>
-    <div class="brand"><h1><a class="home" href="./" title="Agora home: all events, no filters">Agora</a></h1><span class="byline">by <a href="https://adikedia.com">Adi</a></span></div>
-    <div class="subtitle">Events around the Bay, in one calendar.</div>
+    <div class="brand"><h1><a class="home" href="./" title="Agora 首頁：顯示所有活動">Agora</a></h1><span class="byline">by <a href="https://adikedia.com">Adi</a></span></div>
+    <div class="subtitle">灣區活動，一站探索。</div>
   </div>
   <div class="masthead-side">
     <div class="plan" id="plan" hidden>
       <button type="button" class="plan-btn" id="plan-btn"
-              title="Save events that interest you, or plan with friends">Start a collection</button>
-      <a href="./canvas.html">Your collections</a>
+              title="收藏感興趣的活動，或與朋友一起規劃">建立收藏清單</button>
+      <a href="./canvas.html">我的收藏清單</a>
     </div>
     <div id="beta-slot"></div>
   </div>
@@ -711,7 +711,7 @@
     const current = () => root.dataset.theme || systemTheme();
     function sync() {
       const dark = current() === "dark";
-      const label = dark ? "Switch to light theme" : "Switch to dark theme";
+      const label = dark ? "切換淺色模式" : "切換深色模式";
       btn.setAttribute("aria-label", label);
       btn.title = label;
       // The browser's toolbar colour follows an override too.
@@ -738,107 +738,107 @@
 
 <div class="topbar" id="topbar">
   <div class="search-line">
-    <input type="search" id="search-input" placeholder="Search events, venues, topics" aria-label="Search events" autocomplete="off" enterkeyhint="search">
-    <button type="button" class="filters-btn" id="filters-btn" aria-controls="filters" aria-expanded="false">Filters<span class="badge" id="filters-count" hidden></span></button>
+    <input type="search" id="search-input" placeholder="搜尋活動、場地或主題" aria-label="搜尋活動" autocomplete="off" enterkeyhint="search">
+    <button type="button" class="filters-btn" id="filters-btn" aria-controls="filters" aria-expanded="false">篩選<span class="badge" id="filters-count" hidden></span></button>
   </div>
   <div class="view-line">
-  <div class="presets" role="group" aria-label="Dates">
-    <button type="button" class="preset-btn" id="preset-today">Today</button>
-    <button type="button" class="preset-btn" id="preset-tomorrow">Tomorrow</button>
-    <button type="button" class="preset-btn" id="preset-weekend">This weekend</button>
-    <button type="button" class="preset-btn" id="preset-week">This week</button>
-    <button type="button" class="preset-btn" id="preset-month">This month</button>
+  <div class="presets" role="group" aria-label="日期">
+    <button type="button" class="preset-btn" id="preset-today">今天</button>
+    <button type="button" class="preset-btn" id="preset-tomorrow">明天</button>
+    <button type="button" class="preset-btn" id="preset-weekend">本週末</button>
+    <button type="button" class="preset-btn" id="preset-week">本週</button>
+    <button type="button" class="preset-btn" id="preset-month">本月</button>
   </div>
-  <div class="view-toggle" id="view-toggle" role="group" aria-label="View" hidden>
-    <button type="button" class="view-btn" data-view="list" aria-pressed="true">List</button>
-    <button type="button" class="view-btn" data-view="map" aria-pressed="false">Map</button>
+  <div class="view-toggle" id="view-toggle" role="group" aria-label="檢視方式" hidden>
+    <button type="button" class="view-btn" data-view="list" aria-pressed="true">列表</button>
+    <button type="button" class="view-btn" data-view="map" aria-pressed="false">地圖</button>
   </div>
   </div>
-  <nav class="day-strip" id="day-strip" aria-label="Jump to a day" hidden></nav>
+  <nav class="day-strip" id="day-strip" aria-label="跳至指定日期" hidden></nav>
 </div>
 
 <div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
-<aside class="filters" id="filters" aria-label="Filters" hidden>
+<aside class="filters" id="filters" aria-label="篩選" hidden>
   <div class="sheet-head">
-    <h2>Filters</h2>
-    <button type="button" class="reset-btn" id="reset">Reset all</button>
+    <h2>篩選</h2>
+    <button type="button" class="reset-btn" id="reset">全部重設</button>
   </div>
   <div class="filter-group">
-    <h3>Dates</h3>
+    <h3>日期</h3>
     <div class="date-fields">
-      <label>From <span class="date-field"><input type="date" id="date-from" class="date-input"><span class="date-ph" aria-hidden="true">Today</span></span></label>
-      <label>To <span class="date-field"><input type="date" id="date-to" class="date-input"><span class="date-ph" aria-hidden="true">Any date</span></span></label>
+      <label>起始日期 <span class="date-field"><input type="date" id="date-from" class="date-input"><span class="date-ph" aria-hidden="true">今天</span></span></label>
+      <label>結束日期 <span class="date-field"><input type="date" id="date-to" class="date-input"><span class="date-ph" aria-hidden="true">不限日期</span></span></label>
     </div>
   </div>
   <div class="filter-group" id="area-group" hidden>
-    <h3>Area</h3>
-    <div class="chip-row" id="area-chips" role="group" aria-label="Area"></div>
+    <h3>地區</h3>
+    <div class="chip-row" id="area-chips" role="group" aria-label="地區"></div>
     <details class="dropdown hood-dropdown" id="hood-dropdown" hidden>
-      <summary id="hood-summary">SF neighborhoods</summary>
+      <summary id="hood-summary">舊金山行政區</summary>
       <div class="dropdown-panel">
         <div class="dropdown-search">
-          <input type="search" id="hood-search" placeholder="Search neighborhoods" aria-label="Search San Francisco neighborhoods" autocomplete="off">
+          <input type="search" id="hood-search" placeholder="搜尋行政區" aria-label="搜尋舊金山行政區" autocomplete="off">
         </div>
         <div class="dropdown-bulk">
-          <button type="button" id="hood-clear">Clear</button>
+          <button type="button" id="hood-clear">清除</button>
         </div>
         <div class="dropdown-scroll">
           <div id="hood-list"></div>
-          <div class="dropdown-empty" id="hood-empty" hidden>No neighborhoods match.</div>
+          <div class="dropdown-empty" id="hood-empty" hidden>沒有符合的行政區。</div>
         </div>
       </div>
     </details>
   </div>
   <div class="filter-group">
-    <h3>Type</h3>
+    <h3>類型</h3>
     <div class="chip-row" id="type-chips"></div>
   </div>
   <div class="filter-group">
-    <h3>Topics</h3>
+    <h3>主題</h3>
     <details class="dropdown" id="topic-dropdown">
-      <summary id="topic-summary">Any topic</summary>
+      <summary id="topic-summary">不限主題</summary>
       <div class="dropdown-panel">
         <div class="dropdown-search">
-          <input type="search" id="topic-search" placeholder="Search topics" aria-label="Search topics" autocomplete="off">
+          <input type="search" id="topic-search" placeholder="搜尋主題" aria-label="搜尋主題" autocomplete="off">
         </div>
         <div class="dropdown-bulk">
-          <button type="button" id="topic-select-all">Select all</button>
-          <button type="button" id="topic-deselect-all">Deselect all</button>
+          <button type="button" id="topic-select-all">全選</button>
+          <button type="button" id="topic-deselect-all">取消全選</button>
         </div>
         <div class="dropdown-scroll">
           <div id="topic-list"></div>
-          <div class="dropdown-empty" id="topic-empty" hidden>No topics match.</div>
+          <div class="dropdown-empty" id="topic-empty" hidden>沒有符合的主題。</div>
         </div>
       </div>
     </details>
   </div>
   <div class="filter-group">
-    <h3>Venues and organizers</h3>
+    <h3>場地與主辦單位</h3>
     <details class="dropdown" id="source-dropdown">
-      <summary id="source-summary">Loading…</summary>
+      <summary id="source-summary">載入中…</summary>
       <div class="dropdown-panel">
         <div class="dropdown-search">
-          <input type="search" id="source-search" placeholder="Search venues" aria-label="Search venues and organizers" autocomplete="off">
+          <input type="search" id="source-search" placeholder="搜尋場地" aria-label="搜尋場地與主辦單位" autocomplete="off">
         </div>
         <div class="dropdown-bulk">
-          <button type="button" id="select-all">Select all</button>
-          <button type="button" id="deselect-all">Deselect all</button>
+          <button type="button" id="select-all">全選</button>
+          <button type="button" id="deselect-all">取消全選</button>
         </div>
         <div class="dropdown-scroll">
           <div id="source-list"></div>
-          <div class="dropdown-empty" id="source-empty" hidden>No venues match.</div>
+          <div class="dropdown-empty" id="source-empty" hidden>沒有符合的場地。</div>
         </div>
       </div>
     </details>
   </div>
   <div class="filter-group last">
     <div class="filter-actions">
-      <button id="copy-link" class="copy-btn" type="button">Copy link to this view</button>
+      <button id="copy-link" class="copy-btn" type="button">複製目前頁面連結</button>
     </div>
-    <p class="shortcut-hint" id="shortcut-hint">Press <kbd>/</kbd> to search.</p>
+    <p class="shortcut-hint" id="shortcut-hint">按 <kbd>/</kbd> 搜尋。</p>
   </div>
   <div class="sheet-foot">
-    <button type="button" class="done-btn" id="filters-done">Show events</button>
+    <button type="button" class="done-btn" id="filters-done">顯示活動</button>
   </div>
 </aside>
 
@@ -846,13 +846,13 @@
   <div class="active-filters" id="active-filters"></div>
   <div class="meta" id="meta"></div>
   <div class="map-wrap" id="map-wrap" hidden>
-    <div class="map" id="map" role="region" aria-label="Map of the events in the list"></div>
+    <div class="map" id="map" role="region" aria-label="活動地圖"></div>
     <div class="map-status" id="map-status" role="status" hidden></div>
-    <aside class="map-panel" id="map-panel" aria-label="Events at this place" hidden></aside>
+    <aside class="map-panel" id="map-panel" aria-label="此地點的活動" hidden></aside>
   </div>
   <div id="list">
     <div class="skeleton" aria-busy="true">
-      <p class="loading-note">Loading events…</p>
+      <p class="loading-note">正在載入活動…</p>
       <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
       <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
       <div class="skeleton-row"><span class="s-time"></span><span class="s-body"></span></div>
@@ -861,7 +861,7 @@
   <footer class="credits">Venue data © <a href="https://www.openstreetmap.org/copyright"
     target="_blank" rel="noopener">OpenStreetMap</a> contributors</footer>
 </main>
-<div class="canvas-tray" id="canvas-tray" role="region" aria-label="Collection you're adding to" hidden></div>
+<div class="canvas-tray" id="canvas-tray" role="region" aria-label="正在加入的收藏清單" hidden></div>
 
 <script src="./vendor/minisearch-6.3.0.min.js"></script>
 <script src="./canvas-client.js"></script>
@@ -900,7 +900,7 @@
   // Event canvases (canvas-client.js). Absent if that script failed to load;
   // then the page simply has no canvas features.
   const AC = window.AgoraCanvas || null;
-  // Private beta for the map view (SF neighborhoods launched 2026-10-05), like collections
+  // Private beta for the map view (舊金山行政區 launched 2026-10-05), like collections
   // (BETA_GATE in canvas-client.js, which explains the rule): a member
   // browser (any /beta/ link) with beta switched on for this visit (?beta=1
   // or the "Beta" switch). Read here rather than through AC, so the map
@@ -926,8 +926,8 @@
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     data = await resp.json();
   } catch (e) {
-    list.innerHTML = '<div class="error">Events didn’t load (' + escapeHtml(e.message)
-      + "). Check your connection and reload the page.</div>";
+    list.innerHTML = '<div class="error">活動載入失敗（' + escapeHtml(e.message)
+      + "). 請檢查網路連線並重新整理。</div>";
     return;
   }
 
@@ -1138,7 +1138,7 @@
     const b = e.target.closest("[data-area]");
     if (b) toggleArea(b.dataset.area);
   });
-  // SF neighborhoods (phase 4): a dropdown under the Area chips. They narrow
+  // 舊金山行政區 (phase 4): a dropdown under the Area chips. They narrow
   // San Francisco, so the SF chip and neighborhoods never both stay on:
   // picking a neighborhood turns the chip off, picking the chip clears the
   // neighborhoods. Only neighborhoods that have events are listed.
@@ -1162,8 +1162,8 @@
   function updateHoodControls() {
     for (const cb of hoodListEl.querySelectorAll("input[data-hood]")) cb.checked = selectedHoods.has(cb.dataset.hood);
     const n = selectedHoods.size;
-    hoodSummaryEl.textContent = n === 0 ? "SF neighborhoods"
-      : n === 1 ? hoodLabels.get([...selectedHoods][0]) : n + " SF neighborhoods";
+    hoodSummaryEl.textContent = n === 0 ? "舊金山行政區"
+      : n === 1 ? hoodLabels.get([...selectedHoods][0]) : n + " 舊金山行政區";
   }
   function toggleHood(id, on) {
     const active = on === undefined ? !selectedHoods.has(id) : on;
@@ -1478,7 +1478,7 @@
         desc.querySelector(".desc-preview .desc-toggle").textContent = " (couldn’t load the rest — try again)";
         return;
       }
-      fullEl.innerHTML = escapeHtml(text) + ' <span class="desc-toggle">less</span>';
+      fullEl.innerHTML = escapeHtml(text) + ' <span class="desc-toggle">收合</span>';
       desc.classList.add("expanded");
     });
   }
@@ -1507,7 +1507,7 @@
     label.appendChild(name);
     // "Only" isolates the filter to this source (deselect all others).
     const only = document.createElement("button");
-    only.type = "button"; only.className = "only-btn"; only.textContent = "Only";
+    only.type = "button"; only.className = "only-btn"; only.textContent = "僅此項";
     only.addEventListener("click", (e) => {
       e.preventDefault(); e.stopPropagation();
       isolateSource(s);
@@ -1570,7 +1570,7 @@
   function updateSourceSummary() {
     const n = selected.size, total = allSources.length;
     if (n === total) summaryEl.textContent = "All " + total + " venues";
-    else if (n === 0) summaryEl.textContent = "None selected";
+    else if (n === 0) summaryEl.textContent = "尚未選擇";
     else if (n === 1) summaryEl.textContent = [...selected][0];
     else summaryEl.textContent = n + " of " + total + " venues";
   }
@@ -1587,17 +1587,17 @@
   // (not next to renderFlat) so it's initialized before readStateFromUrl() —
   // a ?q= shared link triggers a search-active render during page load, which
   // calls renderFlat; a const declared later would still be in its temporal
-  // dead zone at that point and throw, hanging the page on "Loading…".
-  const flatDateFmt = new Intl.DateTimeFormat(undefined, {
+  // dead zone at that point and throw, hanging the page on "載入中…".
+  const flatDateFmt = new Intl.DateTimeFormat("zh-TW", {
     weekday: "short", month: "short", day: "numeric",
   });
-  const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-  const dateFmt = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" });
-  const rowDateFmt = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
-  const stripDowFmt = new Intl.DateTimeFormat(undefined, { weekday: "short" });
-  const stripMonthFmt = new Intl.DateTimeFormat(undefined, { month: "short" });
+  const timeFmt = new Intl.DateTimeFormat("zh-TW", { hour: "numeric", minute: "2-digit" });
+  const dateFmt = new Intl.DateTimeFormat("zh-TW", { weekday: "long", month: "long", day: "numeric" });
+  const rowDateFmt = new Intl.DateTimeFormat("zh-TW", { month: "short", day: "numeric" });
+  const stripDowFmt = new Intl.DateTimeFormat("zh-TW", { weekday: "short" });
+  const stripMonthFmt = new Intl.DateTimeFormat("zh-TW", { month: "short" });
   const DAY_STRIP_MAX = 90;
-  const dowFmt = new Intl.DateTimeFormat(undefined, { weekday: "long" });
+  const dowFmt = new Intl.DateTimeFormat("zh-TW", { weekday: "long" });
 
   // Incremental rendering: render() hands the results to a queue and about
   // CHUNK rows are built at a time as the sentinel nears the viewport.
@@ -1915,7 +1915,7 @@
 
   // Phones get the system share sheet; elsewhere the link is copied.
   const canShare = !!navigator.share && matchMedia("(pointer: coarse)").matches;
-  const copyLabel = canShare ? "Share this view" : "Copy link to this view";
+  const copyLabel = canShare ? "Share this view" : "複製目前頁面連結";
   copyEl.textContent = copyLabel;
   // A map view goes through /beta/ while the map is gated (like collection
   // links), so whoever opens it is let in.
@@ -1934,10 +1934,10 @@
     }
     try {
       await navigator.clipboard.writeText(shareUrl());
-      copyEl.textContent = "Link copied";
+      copyEl.textContent = "已複製連結";
       copyEl.classList.add("copied");
     } catch {
-      copyEl.textContent = "Couldn't copy. Copy the address bar instead.";
+      copyEl.textContent = "無法複製，請直接複製網址列。";
     }
     setTimeout(() => {
       copyEl.textContent = copyLabel;
@@ -2130,7 +2130,7 @@
     const html = mapError
       ? "The map didn’t load (" + escapeHtml(mapError) + ').<button type="button" data-map-retry>Try again</button>'
       : !mapReady ? "Loading map…"
-      : !mapResults.length ? "No events match. Remove a filter or try a different search."
+      : !mapResults.length ? "沒有符合的活動，請調整篩選條件或搜尋關鍵字。"
       : !mapPins.features.length ? "No events here have a map location."
       : mapBlank ? "Base map unavailable. Showing venues only."
       : "";
@@ -2312,7 +2312,7 @@
       + '<div class="panel-sub">' + escapeHtml(sub.filter(Boolean).join(" · ")) + "</div>"
       + (one ? '<div class="panel-actions"><button type="button" class="copy-btn" data-panel-list="'
         + escapeHtml(ids[0]) + '">Show in list</button></div>' : "")
-      + '</div><button type="button" class="panel-close" data-panel-close aria-label="Close">×</button></div>'
+      + '</div><button type="button" class="panel-close" data-panel-close aria-label="關閉">×</button></div>'
       + renderFlat(shown)
       + (shown.length < evs.length
         ? '<button type="button" class="day-more panel-more" data-panel-all>Show all ' + count + "</button>" : "");
@@ -2329,7 +2329,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel(); });
 
   if (events.length === 0) {
-    list.innerHTML = '<div class="empty">No upcoming events.</div>';
+    list.innerHTML = '<div class="empty">近期沒有活動。</div>';
     return;
   }
   filters.hidden = false;
@@ -2413,7 +2413,7 @@
     }
 
     if (filtered.length === 0) {
-      list.innerHTML = '<div class="empty">No events match. Remove a filter or try a different search.</div>';
+      list.innerHTML = '<div class="empty">沒有符合的活動，請調整篩選條件或搜尋關鍵字。</div>';
       return;
     }
     queuePos = 0; queueFlat = flat;
@@ -2456,14 +2456,14 @@
       '<span class="active-pill"><span class="pill-label">' + escapeHtml(label) + "</span>"
       + '<button type="button" class="pill-clear" data-clear="' + key + '"'
       + (val ? ' data-val="' + escapeHtml(val) + '"' : "")
-      + ' aria-label="Remove filter: ' + escapeHtml(label) + '">×</button></span>'
+      + ' aria-label="移除篩選：' + escapeHtml(label) + '">×</button></span>'
     ).join("");
     filtersCountEl.hidden = active.length === 0;
     filtersCountEl.textContent = active.length;
     // The whole Filters button lights up while any filter is on.
     filtersBtnEl.classList.toggle("active", active.length > 0);
     resetEl.classList.toggle("active", active.length > 0);
-    filtersDoneEl.textContent = filtered.length === 0 ? "No events match"
+    filtersDoneEl.textContent = filtered.length === 0 ? "沒有符合的活動"
       : "Show " + filtered.length.toLocaleString() + (filtered.length === 1 ? " event" : " events");
 
     // Day strip: the first DAY_STRIP_MAX days that have results (grouped view only).
@@ -2516,7 +2516,7 @@
     return chips.length ? '<div class="tags">' + chips.join("") + "</div>" : "";
   }
 
-  // --- Add to calendar: a Google Calendar link, or a one-event .ics file
+  // --- 加入行事曆: a Google Calendar link, or a one-event .ics file
   // (Apple Calendar, Outlook) built in the browser. Events carry only a
   // start time, so the calendar entry runs CAL_HOURS. ---
   const CAL_HOURS = 2;
@@ -2653,7 +2653,7 @@
           where + desc +
           '<div class="row-foot">' + renderTags(ev) + canvasAddHtml(ev)
             + '<details class="cal" data-id="' + ev.id + '">'
-            + '<summary class="cal-btn" aria-label="Add ' + title + ' to your calendar">Add to calendar</summary>'
+            + '<summary class="cal-btn" aria-label="Add ' + title + ' to your calendar">加入行事曆</summary>'
             + '<div class="cal-menu">'
             + '<a class="cal-item cal-google" target="_blank" rel="noopener">Google Calendar</a>'
             + '<button type="button" class="cal-item cal-ics" data-id="' + ev.id + '">Apple or Outlook (.ics)</button>'
@@ -2865,12 +2865,12 @@ function renderDescription(summary, more, uid, full) {
   // Nothing to reveal — render as plain (non-interactive) text.
   if (!more) return '<div class="description">' + escapeHtml(summary) + "</div>";
   return (
-    '<div class="description" role="button" tabindex="0" aria-label="Expand description"' +
+    '<div class="description" role="button" tabindex="0" aria-label="展開活動介紹"' +
       ' data-uid="' + escapeHtml(uid) + '">' +
       '<span class="desc-preview">' + escapeHtml(summary) +
         '<span class="desc-toggle">… more</span></span>' +
       '<span class="desc-full">' + (full ? escapeHtml(full) +
-        ' <span class="desc-toggle">less</span>' : "") + "</span>" +
+        ' <span class="desc-toggle">收合</span>' : "") + "</span>" +
     "</div>"
   );
 }
