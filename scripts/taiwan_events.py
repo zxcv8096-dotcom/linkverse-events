@@ -43,7 +43,7 @@ def merge_events(old, fresh):
         merged[key] = event
     return sorted(merged.values(), key=lambda e: datetime.fromisoformat(e['start_time']))
 
-def main():
+def collect_kktix():
     robots = urllib.robotparser.RobotFileParser('https://kktix.com/robots.txt')
     robots.parse(get(robots.url).decode().splitlines())
     if not robots.can_fetch(AGENT, URL):
@@ -66,6 +66,45 @@ def main():
         if dt <= datetime.now(timezone.utc): continue
         types, topics = classify(title, plain)
         events.append({'id':hashlib.sha256(link.encode()).hexdigest()[:24],'title':title,'start_time':dt.isoformat(),'location':city,'region':city,'url':link,'sources':['KKTIX'],'types':types,'topics':topics,'summary':'','more':False})
+    return events
+
+def collect_culture():
+    url = 'https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=all'
+    rows = json.loads(get(url))
+    if not isinstance(rows, list):
+        raise ValueError('Unexpected Ministry of Culture feed format')
+    events = []
+    fallback = {'1':('performance','music'),'2':('performance','theater'),'3':('performance','dance'),'4':('social','family-kids'),'5':('performance','music'),'6':('exhibition','visual-art'),'7':('talk','education'),'8':('screening','film'),'17':('performance','music'),'19':('workshop','education'),'200':('social','books-authors')}
+    for row in rows:
+        title = row.get('title') or row.get('titile')
+        if not title: continue
+        for show in row.get('showInfo') or row.get('showinfo') or []:
+            address = str(show.get('location') or '').replace('台','臺')
+            city = next((c for c in CITIES if c in address), None)
+            if not city: continue
+            try:
+                dt = datetime.fromisoformat(str(show.get('time','')).replace('/','-'))
+                if dt.tzinfo is None: dt = dt.replace(tzinfo=timezone.utc) - __import__('datetime').timedelta(hours=8)
+                if dt <= datetime.now(timezone.utc): continue
+            except ValueError: continue
+            link = next((u for u in [row.get('sourceWebPromote'),row.get('webSales')] if isinstance(u,str) and u.startswith(('https://','http://'))), 'https://data.gov.tw/dataset/6478')
+            types, topics = classify(title, str(row.get('descriptionFilterHtml') or ''))
+            if not types and str(row.get('category')) in fallback:
+                t, topic = fallback[str(row['category'])]
+                types, topics = [[t]], [topic]
+            event_id = hashlib.sha256((str(row.get('UID') or title)+dt.isoformat()+address).encode()).hexdigest()[:24]
+            events.append({'id':event_id,'title':title,'start_time':dt.isoformat(),'location':address,'region':city,'url':link,'sources':['文化部開放資料'],'types':types,'topics':topics,'summary':'','more':False})
+    return events
+
+def main():
+    events = []
+    for collector in (collect_culture, collect_kktix):
+        try:
+            result = collector()
+            print(collector.__name__, len(result))
+            events.extend(result)
+        except Exception as exc:
+            print(collector.__name__, type(exc).__name__, str(exc))
     if not events: raise RuntimeError('No verified Taiwan events parsed; retaining existing manifest')
     path=Path('frontend/events.json')
     old=json.loads(path.read_text())
