@@ -103,9 +103,41 @@ def collect_culture():
             events.append({'id':event_id,'title':title,'start_time':dt.isoformat(),'location':address,'region':city,'url':link,'sources':['文化部開放資料'],'types':types,'topics':topics,'summary':'','more':False})
     return events
 
+def collect_city_api(base, city, source):
+    events = []
+    for page in range(1, 11):
+        req = urllib.request.Request(base + '?page=' + str(page), headers={'User-Agent':AGENT,'Accept':'application/json'})
+        with urllib.request.urlopen(req, timeout=20) as response:
+            payload = json.load(response)
+        rows = payload.get('data', [])
+        if not isinstance(rows, list): raise ValueError('Unexpected city API response')
+        if not rows: break
+        for row in rows:
+            title = row.get('title') or row.get('name')
+            start = row.get('begin') or row.get('start') or row.get('start_time')
+            if not title or not start: continue
+            try:
+                dt = datetime.fromisoformat(str(start).replace('/','-'))
+                if dt.tzinfo is None: dt = dt.replace(tzinfo=__import__('datetime').timezone(__import__('datetime').timedelta(hours=8)))
+                if dt <= datetime.now(timezone.utc): continue
+            except (ValueError, TypeError): continue
+            link = row.get('url') or row.get('official_site')
+            if not isinstance(link,str) or not link.startswith(('https://','http://')): continue
+            address = row.get('address') or row.get('location') or city
+            types, topics = classify(title, str(row.get('description') or ''))
+            events.append({'id':hashlib.sha256((source+str(row.get('id') or link)+dt.isoformat()).encode()).hexdigest()[:24],'title':title,'start_time':dt.isoformat(),'location':str(address),'region':city,'url':link,'sources':[source],'types':types,'topics':topics,'summary':'','more':False})
+        if len(rows) >= payload.get('total', 0) or page * len(rows) >= payload.get('total', 0): break
+    return events
+
+def collect_taipei():
+    return collect_city_api('https://travel.taipei/open-api/zh-tw/Events/Activity','臺北市','臺北旅遊網')
+
+def collect_taoyuan():
+    return collect_city_api('https://travel.tycg.gov.tw/open-api/zh-tw/Event/Calendar','桃園市','桃園觀光旅遊網')
+
 def main():
     events = []
-    for collector in (collect_culture, collect_kktix):
+    for collector in (collect_culture, collect_kktix, collect_taipei, collect_taoyuan):
         try:
             result = collector()
             print(collector.__name__, len(result))
