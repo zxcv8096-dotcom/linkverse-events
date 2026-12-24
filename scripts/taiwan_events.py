@@ -8,7 +8,7 @@ URL = 'https://kktix.com/events.atom'
 AGENT = 'LinkverseEvents/1.0'
 def get(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=25) as response:
-        return response.read(5000000)
+        return response.read(25000000)
 def classify(title, description):
     text = title + ' ' + description
     rules = [
@@ -70,9 +70,16 @@ def collect_kktix():
 
 def collect_culture():
     url = 'https://cloud.culture.tw/frontsite/trans/SearchShowAction.do?method=doFindTypeJ&category=all'
-    rows = json.loads(get(url))
-    if not isinstance(rows, list):
-        raise ValueError('Unexpected Ministry of Culture feed format')
+    rows = []
+    for category in (7, 19, 200, 13, 11, 4, 1, 2, 3, 5, 6, 8, 14, 15, 17):
+        try:
+            batch = json.loads(get(url.replace('category=all', 'category=' + str(category))))
+            if not isinstance(batch, list):
+                raise ValueError('Unexpected feed format')
+            rows.extend(batch)
+            print('Culture category', category, len(batch))
+        except Exception as exc:
+            print('Culture category failed', category, str(exc))
     events = []
     fallback = {'1':('performance','music'),'2':('performance','theater'),'3':('performance','dance'),'4':('social','family-kids'),'5':('performance','music'),'6':('exhibition','visual-art'),'7':('talk','education'),'8':('screening','film'),'17':('performance','music'),'19':('workshop','education'),'200':('social','books-authors')}
     for row in rows:
