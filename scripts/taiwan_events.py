@@ -135,9 +135,46 @@ def collect_taipei():
 def collect_taoyuan():
     return collect_city_api('https://travel.tycg.gov.tw/open-api/zh-tw/Event/Calendar','桃園市','桃園觀光旅遊網')
 
+# Search request and response mapping adapted from OnStage TW contributors (MIT).
+# See LICENSE-OnStage.txt. https://github.com/takalawang/onstage
+def collect_accupass():
+    import time
+    url = 'https://api.accupass.com/v3/search/SearchEvents'
+    robots = urllib.robotparser.RobotFileParser('https://api.accupass.com/robots.txt')
+    robots.parse(get(robots.url).decode().splitlines())
+    if not robots.can_fetch(AGENT, url):
+        raise RuntimeError('ACCUPASS search disallowed by robots.txt')
+    names = 'Taipei City|New Taipei City|Keelung City|Taoyuan City|Hsinchu City|Hsinchu County|Miaoli County|Taichung City|Changhua County|Nantou County|Yunlin County|Chiayi City|Chiayi County|Tainan City|Kaohsiung City|Pingtung County|Yilan County|Hualien County|Taitung County|Penghu County|Kinmen County|Lienchiang County'.split('|')
+    cities = dict(zip(names, CITIES))
+    events = {}
+    for keyword in ('桌遊','讀書會','語言交換','交流','創業','財商','羽球','匹克球','登山','露營','聚餐','手作','健康','運動'):
+        for page in range(2):
+            body = {'categoryTypeList':[], 'simpleEventPlaceTypeList':[], 'cityLocationList':[], 'sortBy':'4','timeType':'0','keyword':keyword,'currentIndex':page}
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={'User-Agent':AGENT,'Content-Type':'application/json','Referer':'https://www.accupass.com/'})
+            with urllib.request.urlopen(req, timeout=15) as response:
+                payload = json.load(response)
+            items = payload.get('items')
+            if not isinstance(items,list): raise ValueError('Unexpected ACCUPASS response')
+            for item in items:
+                city = cities.get(item.get('location'))
+                title = item.get('name')
+                ident = item.get('eventIdNumber')
+                if not city or not title or not ident or not str(ident).isdigit(): continue
+                try:
+                    dt = datetime.fromisoformat(item.get('startDateTime','').replace('Z','+00:00'))
+                    if dt.tzinfo is None or dt <= datetime.now(timezone.utc): continue
+                except (ValueError, TypeError): continue
+                types, topics = classify(title, keyword)
+                event = {'id':'accupass:'+str(ident),'title':title,'start_time':dt.isoformat(),'location':city,'region':city,'url':'https://www.accupass.com/event/'+str(ident),'sources':['ACCUPASS'],'types':types,'topics':topics,'summary':'','more':False}
+                if str(item.get('photoUrl','')).startswith('https://'): event['image_url'] = item['photoUrl']
+                events[str(ident)] = event
+            time.sleep(1)
+            if len(items)<25: break
+    return list(events.values())
+
 def main():
     events = []
-    for collector in (collect_culture, collect_kktix, collect_taipei, collect_taoyuan):
+    for collector in (collect_culture, collect_kktix, collect_taipei, collect_taoyuan, collect_accupass):
         try:
             result = collector()
             print(collector.__name__, len(result))
