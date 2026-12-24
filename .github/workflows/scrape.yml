@@ -5,6 +5,8 @@ on:
     - cron: '23 22 * * *'
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency:
   group: taiwan-events
   cancel-in-progress: false
@@ -12,6 +14,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,3 +29,9 @@ jobs:
           git add frontend/events.json
           git diff --cached --quiet || git commit -m 'Refresh Taiwan events'
           git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4
